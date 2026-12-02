@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JOVIT — Inventory API Requirements (Backend Migration Specification)</title>
+<style>
+  :root {
+    --ink: #1a2332; --muted: #5b6b7f; --line: #e3e8ef; --bg: #f7f9fb;
+    --green: #0e7a5f; --green-soft: #e6f4ef; --orange: #c2570e; --orange-soft: #fdf0e6;
+    --red: #b42318; --red-soft: #fdeceb; --blue: #175cd3; --blue-soft: #eaf1fd;
+    --card: #ffffff; --code-bg: #0f1720; --code-ink: #d7e2ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.65; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 96px; }
+  header.hero { background: linear-gradient(135deg, #0e3b30 0%, #0e7a5f 100%); color: #fff; padding: 48px 24px; }
+  header.hero h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  header.hero p { margin-top: 8px; color: #cfe8df; max-width: 780px; }
+  .badge-row { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 14px; font-size: 13px; }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-top: 24px; }
+  nav.toc strong { color: var(--green); }
+  nav.toc ol { margin: 8px 0 0 20px; columns: 2; column-gap: 40px; }
+  nav.toc li { margin-bottom: 4px; font-size: 14px; }
+  nav.toc a { color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { color: var(--green); text-decoration: underline; }
+  h2 { font-size: 24px; margin: 52px 0 8px; letter-spacing: -0.01em; padding-top: 12px; border-top: 1px solid var(--line); }
+  h2 .num { color: var(--green); margin-right: 8px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  p.lead { color: var(--muted); margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-top: 14px; }
+  .note { border-left: 4px solid var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 14px 18px; margin: 16px 0; font-size: 14.5px; }
+  .note.green { border-left-color: var(--green); background: var(--green-soft); }
+  .note.red { border-left-color: var(--red); background: var(--red-soft); }
+  .note.blue { border-left-color: var(--blue); background: var(--blue-soft); }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th { text-align: left; background: #eef2f6; font-weight: 600; padding: 10px 12px; border: 1px solid var(--line); }
+  td { padding: 9px 12px; border: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #fbfcfd; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code.inline { background: #eef2f6; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 13px; color: #24435a; }
+  pre { background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 18px; overflow-x: auto; font-size: 13px; line-height: 1.55; margin-top: 12px; white-space: pre; }
+  .method { display: inline-block; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 2px 8px; margin-right: 6px; font-family: ui-monospace, Menlo, monospace; }
+  .m-get { background: var(--green-soft); color: var(--green); }
+  .m-post { background: var(--blue-soft); color: var(--blue); }
+  .m-put, .m-patch { background: var(--orange-soft); color: var(--orange); }
+  .m-del { background: var(--red-soft); color: var(--red); }
+  .priority { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 7px; text-transform: uppercase; letter-spacing: .04em; }
+  .p1 { background: var(--red-soft); color: var(--red); }
+  .p2 { background: var(--orange-soft); color: var(--orange); }
+  .p3 { background: var(--blue-soft); color: var(--blue); }
+  .ok { color: var(--green); font-weight: 600; }
+  ul.clean { margin: 8px 0 0 20px; }
+  ul.clean li { margin-bottom: 6px; }
+  .endpoint { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 14px; background: #fdfefe; }
+  .endpoint h4 { margin: 0 0 6px; font-size: 15.5px; }
+  .ep-meta { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 64px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>JOVIT — Inventory API Requirements</h1>
+    <p>Specification for replacing this system's internal database with an <strong>external Inventory service</strong>. Every read and write goes through the Inventory's API: products, categories, orders, customer accounts, and admin accounts. This document lists every backend endpoint the Inventory must expose, with exact request and response shapes, so the storefront integration can be implemented without guesswork.</p>
+    <div class="badge-row">
+      <span class="chip">Scope: replace MongoDB entirely</span>
+      <span class="chip">18 required endpoints</span>
+      <span class="chip">Auth: API key + Bearer JWT</span>
+      <span class="chip">JSON over HTTPS</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#s1">Goal &amp; architecture after migration</a></li>
+      <li><a href="#s2">Global conventions</a></li>
+      <li><a href="#s3">Data contracts (shared shapes)</a></li>
+      <li><a href="#s4">Category endpoints</a></li>
+      <li><a href="#s5">Product (Item) endpoints</a></li>
+      <li><a href="#s6">Orders &amp; payments</a></li>
+      <li><a href="#s7">Customer accounts (sign-up stays local-visible)</a></li>
+      <li><a href="#s8">Admin accounts (lives in the Inventory)</a></li>
+      <li><a href="#s9">Outbound webhooks (Inventory → JOVIT)</a></li>
+      <li><a href="#s10">Build &amp; rollout plan</a></li>
+      <li><a href="#s11">Acceptance checklist</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="s1"><span class="num">1.</span>Goal &amp; architecture after migration</h2>
+  <div class="card">
+    <p>Today the Next.js app talks directly to its own MongoDB. After the migration the app keeps <strong>zero</strong> product, order, category, or account data locally. The existing <code class="inline">/api/*</code> route surface stays exactly the same for the frontend — but each route handler becomes a thin proxy that forwards to the Inventory service.</p>
+<pre>
+BEFORE (current)                          AFTER (target)
+─────────────────────                     ─────────────────────
+Browser → /api/* → MongoDB                Browser → /api/* → INVENTORY API
+                                            │
+                                            ├─ products, categories, stock
+                                            ├─ orders
+                                            ├─ customer accounts (sync)
+                                            └─ admin accounts (authoritative)
+</pre>
+    <ul class="clean">
+      <li><strong>The Inventory is the single source of truth</strong> for: products, variants, stock levels, categories, orders, payments, and all user accounts (customers and admins).</li>
+      <li><strong>The JOVIT backend keeps as thin adapters only:</strong> payment initiation + Monnify webhook (money flow must not live in the Inventory), email sending, and the NextAuth session layer.</li>
+      <li><strong>Why proxy instead of calling from the browser:</strong> the Inventory API key must never be exposed client-side, and the JOVIT backend keeps enforcing business rules (stock checks, subtotal validation, Monnify status transitions) at one place.</li>
+      <li><strong>Bonus:</strong> this migration is the moment to close the security gaps documented in flow.html section 14 — every proxy route will authenticate and role-check before forwarding.</li>
+    </ul>
+  </div>
+
+  <h2 id="s2"><span class="num">2.</span>Global conventions (apply to every endpoint)</h2>
+  <div class="card">
+    <table>
+      <tr><th style="width:24%">Concern</th><th>Rule</th></tr>
+      <tr><td>Base URL</td><td>One configurable base, e.g. <code class="inline">https://inventory.example.com/api/v1</code>, stored as an environment secret (<code class="inline">INVENTORY_API_URL</code>, <code class="inline">INVENTORY_API_KEY</code>).</td></tr>
+      <tr><td>Format</td><td>JSON request and response bodies, UTF-8, <code class="inline">Content-Type: application/json</code>.</td></tr>
+      <tr><td>Auth (server-to-server)</td><td>Header <code class="inline">X-API-Key: &lt;key&gt;</code> on every call (machine trust), plus <code class="inline">Authorization: Bearer &lt;user-jwt&gt;</code> where the endpoint acts <em>on behalf of a signed-in person</em>.</td></tr>
+      <tr><td>IDs</td><td>Opaque string IDs everywhere (<code class="inline">id</code>, <code class="inline">categoryId</code>, <code class="inline">orderNumber</code>). Slugs stay the public URL key for products and categories.</td></tr>
+      <tr><td>Money</td><td>Integers or decimals in <strong>NGN (₦)</strong>, field name <code class="inline">price</code> / <code class="inline">total</code>; currency implied, no conversion.</td></tr>
+      <tr><td>Dates</td><td>ISO-8601 strings (<code class="inline">2026-12-02T09:00:00.000Z</code>).</td></tr>
+      <tr><td>Success envelope</td><td>Single object → the object itself. Lists → <code class="inline">{ data: [...], pagination: { total, page, pages, hasMore } }</code>.</td></tr>
+      <tr><td>Error envelope (mandatory)</td><td><code class="inline">{ "error": { "code": "MACHINE_READABLE_CODE", "message": "human readable", "details": {} } }</code> with proper HTTP status: 400 validation, 401 auth, 403 forbidden, 404 missing, 409 conflict, 422 semantic, 429 rate limit, 5xx inventory-side failure.</td></tr>
+      <tr><td>Idempotency</td><td>All POSTs that create money/state records (orders, accounts) accept <code class="inline">Idempotency-Key</code> header; replaying the same key returns the original result with 200 instead of duplicating.</td></tr>
+      <tr><td>Rate limiting</td><td>At least 60 req/min per key; 429 with <code class="inline">Retry-After</code>.</td></tr>
+      <tr><td>Pagination params</td><td><code class="inline">page</code> (1-based), <code class="inline">limit</code> (default 12, max 50 for products; 20 for admin lists).</td></tr>
+    </table>
+  </div>
+
+  <h2 id="s3"><span class="num">3.</span>Data contracts (shared shapes)</h2>
+  <p class="lead">These mirror the existing system's serialized JSON (see schema.html §10) so the frontend needs <strong>zero UI changes</strong>. Required fields are bold in the notes column.</p>
+  <div class="card">
+<pre>
+Category {
+  id: string, name: string, slug: string,
+  parentId: string | null,
+  image: string | null, bannerImage: string | null,
+  description: string | null,
+  metaTitle: string | null, metaDescription: string | null,
+  isActive: boolean, sortOrder: number,
+  createdAt: string, updatedAt: string
+}
+
+Variant {
+  id: string, options: Record<string,string>,  // e.g. { "Color": "Black" }
+  name: string | null, sku: string | null,
+  price: number, discount: Discount | null,
+  stockQuantity: number, lowStockThreshold: number,
+  images: string[], specifications: object
+}
+
+Discount { value: number, type: "percentage" | "fixed", startDate: string | null, endDate: string | null }
+
+Item (Product) {
+  id: string, title: string, slug: string,
+  brand: string | null, sku: string | null,
+  images: string[],
+  price: number, discount: Discount | null,     // discountedPrice computed by Inventory
+  stockQuantity: number, lowStockThreshold: number,
+  description: string | null, features: string[], tags: string[],
+  specifications: object, warrantyMonths: number,
+  averageRating: number, reviewCount: number,
+  availableOptions: { name: string, values: string[] }[] | null,
+  variants: Variant[] | null,
+  weight: number | null, dimensions: { length, width, height } | null, shippingClass: string | null,
+  category: { id: string, name: string, slug: string },   // always populated
+  isActive: boolean, createdAt: string, updatedAt: string
+}
+
+Address {
+  id: string, isDefault: boolean,
+  fullName: string, phone: string, addressLine1: string, addressLine2: string | null,
+  city: string, state: string, postalCode: string | null, country: string,
+  type: "home" | "work" | "other"
+}
+
+OrderItem { itemId: string, name: string, slug: string, image: string | null,
+            variant: object | null, price: number, quantity: number, subtotal: number }
+
+Order {
+  id: string, orderNumber: string,            // e.g. "ORD-26-000123"
+  transactionRef: string,                     // internal payment reference
+  userId: string,
+  items: OrderItem[],
+  subtotal: number, shippingCost: number, tax: number, discount: number,
+  discountCode: string | null, total: number, currency: "NGN",
+  shippingAddress: Address, billingAddress: Address | null,
+  payment: { method: string, status: "pending"|"paid"|"failed"|"refunded",
+             transactionId: string | null, paidAt: string | null, amountPaid: number | null },
+  status: "pending"|"payment_failed"|"processing"|"confirmed"|"shipped"|"delivered"|"cancelled"|"returned"|"refunded",
+  statusHistory: { status: string, changedAt: string, note: string | null }[],
+  trackingNumber: string | null, carrier: string | null,
+  estimatedDeliveryDate: string | null, deliveredAt: string | null,
+  cancellationReason: string | null, refundReason: string | null,
+  createdAt: string, updatedAt: string
+}
+
+User {
+  id: string, firstName: string, lastName: string | null, email: string,
+  phone: string | null, avatar: string | null,
+  role: "user" | "admin", emailVerified: boolean, isActive: boolean,
+  addresses: Address[],                       // stored by Inventory, synced
+  createdAt: string, updatedAt: string
+  // password never returned, ever
+}
+
+Ticket { id: string, ticketNumber: string, userId: string, orderId: string | null,
+         subject: string, priority: "low"|"medium"|"high"|"urgent",
+         type: "order"|"product"|"delivery"|"refund"|"return"|"general"|"other",
+         status: "open"|"in-progress"|"waiting-customer"|"resolved"|"closed",
+         messages: { sender: "user"|"admin"|"system", senderId: string | null,
+                     content: string, attachments: string[], createdAt: string }[],
+         assignedTo: string | null, resolvedAt: string | null, closedAt: string | null,
+         createdAt: string, updatedAt: string }
+</pre>
+    <div class="note blue" style="margin-top:14px"><strong>Tickets stay local.</strong> Support conversations have no inventory meaning; JOVIT keeps its ticket storage (they can move to the Supabase instance already provisioned for this project). Everything else in this document goes to the Inventory.</div>
+  </div>
+
+  <h2 id="s4"><span class="num">4.</span>Category endpoints</h2>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/categories</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Auth: API key · Used by: homepage, products page, admin, every category page</div>
+    <strong>Query:</strong> <code class="inline">?flat=true</code> (default) or <code class="inline">?tree=true</code> (adds <code class="inline">children[]</code>)<br>
+    <strong>200:</strong> <code class="inline">{ data: Category[], pagination }</code> — or with tree, each root has <code class="inline">children: Category[]</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/categories/{id|slug}</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Auth: API key (public data)</div>
+    <strong>200:</strong> <code class="inline">Category</code> · <strong>404:</strong> <code class="inline">{ error: { code: "CATEGORY_NOT_FOUND" } }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/categories</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Auth: API key + Bearer (admin) · Used by: admin create modal, bulk import auto-creation</div>
+    <strong>Body:</strong> <code class="inline">{ name*, parentId?, image?, bannerImage?, description?, sortOrder?, isActive? }</code> — slug auto-generated from name when omitted<br>
+    <strong>201:</strong> <code class="inline">Category</code> · <strong>409:</strong> <code class="inline">{ error: { code: "SLUG_CONFLICT" } }</code> · <strong>422:</strong> circular parent → <code class="inline">{ error: { code: "CATEGORY_CYCLE" } }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-put">PUT</span><code class="inline">/categories/{id}</code> <span class="priority p1">P1</span></h4>
+    <strong>Body:</strong> any Category field (partial allowed)<br>
+    <strong>200:</strong> updated <code class="inline">Category</code> · <strong>404</strong> / <strong>409</strong> (slug conflict, cycle)
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-del">DELETE</span><code class="inline">/categories/{id}</code> <span class="priority p2">P2</span></h4>
+    <strong>Rule:</strong> reject with <strong>409</strong> <code class="inline">{ error: { code: "CATEGORY_IN_USE" } }</code> if any product references it or child categories exist.<br>
+    <strong>200:</strong> <code class="inline">{ id, deleted: true }</code>
+  </div>
+
+  <h2 id="s5"><span class="num">5.</span>Product (Item) endpoints</h2>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/products</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Auth: API key · Used by: every storefront listing page and the admin product table</div>
+    <strong>Query:</strong> <code class="inline">q</code> (text search over title/description/brand/tags) · <code class="inline">category</code> (slug) · <code class="inline">brand</code> · <code class="inline">minPrice</code> · <code class="inline">maxPrice</code> · <code class="inline">sort</code> (<code class="inline">newest|price-asc|price-desc|rating</code>) · <code class="inline">page</code> · <code class="inline">limit</code> (≤ 50) · <code class="inline">includeInactive</code> (admin only)<br>
+    <strong>200:</strong> <code class="inline">{ data: Item[], pagination: { total, page, pages, hasMore } }</code> — category always populated; only <code class="inline">isActive: true</code> unless includeInactive
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/products/{id|slug}</code> <span class="priority p1">P1</span></h4>
+    <strong>200:</strong> <code class="inline">Item</code> · <strong>404:</strong> <code class="inline">{ error: { code: "PRODUCT_NOT_FOUND" } }</code> (inactive products also 404 for public callers)
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/products</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Auth: API key + Bearer (admin) · Used by: admin create modal</div>
+    <strong>Body:</strong> <code class="inline">{ title*, categoryId*, price*, stockQuantity*, brand?, sku?, images?, description?, features?, tags?, specifications?, warrantyMonths?, discount?, availableOptions?, variants?, weight?, dimensions?, shippingClass?, metaTitle?, metaDescription?, isActive? }</code><br>
+    <strong>Rules:</strong> Inventory generates <code class="inline">slug</code> (unique) and <code class="inline">sku</code> (when omitted, JOVIT-style format). Validate price &gt; 0, stock ≥ 0, variant prices ≥ 0.<br>
+    <strong>201:</strong> <code class="inline">Item</code> · <strong>409:</strong> <code class="inline">{ error: { code: "SLUG_CONFLICT" | "SKU_CONFLICT" } }</code> · <strong>422:</strong> validation with <code class="inline">error.details.fields</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-patch">PATCH</span><code class="inline">/products/{id}</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Used by: admin edit modal, stock corrections</div>
+    <strong>Body:</strong> any Item field. Changing <code class="inline">categoryId</code> must validate the target exists. Variant updates are full-array replaces keyed by variant <code class="inline">id</code>.<br>
+    <strong>200:</strong> updated <code class="inline">Item</code> · <strong>404</strong> · <strong>422</strong> (e.g. <code class="inline">PRICE_INVALID</code>, <code class="inline">STOCK_NEGATIVE</code>)
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/products/{id}/stock-adjustment</code> <span class="priority p2">P2</span></h4>
+    <div class="ep-meta">Atomic stock movement — used after payment success and cancellations so concurrent orders can't oversell</div>
+    <strong>Body:</strong> <code class="inline">{ variantId?: string, delta: number, reason: "order_placed" | "order_cancelled" | "order_refunded" | "manual_correction", referenceId?: string }</code><br>
+    <strong>Rule:</strong> reject the whole movement if any line would push stock below 0 (<strong>422</strong> <code class="inline">{ error: { code: "INSUFFICIENT_STOCK", details: { items: [{ itemId, available }] } } }</code>). Must be atomic and idempotent per <code class="inline">referenceId</code>.<br>
+    <strong>200:</strong> <code class="inline">{ items: [{ id, variantId | null, stockQuantity }] }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-del">DELETE</span><code class="inline">/products/{id}</code> <span class="priority p2">P2</span></h4>
+    <strong>Rule:</strong> prefer soft delete — set <code class="inline">isActive: false</code>. Hard delete rejected (<strong>409</strong> <code class="inline">PRODUCT_ORDERED</code>) if any order references it.<br>
+    <strong>200:</strong> <code class="inline">{ id, deleted: true, softDeleted: true }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/products/bulk</code> <span class="priority p3">P3</span></h4>
+    <div class="ep-meta">Used by: admin bulk upload page. Accept the parsed rows, not the raw Excel file — file parsing stays in JOVIT</div>
+    <strong>Body:</strong> <code class="inline">{ rows: [ProductInput…], autoCreateCategories: true }</code><br>
+    <strong>Rules:</strong> auto-create missing categories by name; generate unique slugs/SKUs; never fail the whole batch — per-row result.<br>
+    <strong>201:</strong> <code class="inline">{ summary: { total, created, failed, successRate }, created: Item[], errors: [{ row: number, code: string, message: string }] }</code>
+  </div>
+
+  <h2 id="s6"><span class="num">6.</span>Orders &amp; payments</h2>
+  <div class="note" style="margin-top:0"><strong>Division of responsibility:</strong> the Inventory owns order records and stock; JOVIT's backend keeps owning the Monnify money flow. The sequence is: JOVIT creates the order in the Inventory → JOVIT asks Monnify to charge using the order's <code class="inline">transactionRef</code> → Monnify webhooks JOVIT → JOVIT tells the Inventory the outcome and releases/reserves stock.</div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/orders</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Auth: API key + Bearer (customer) · Idempotency-Key required</div>
+    <strong>Body:</strong> <code class="inline">{ items: [{ itemId*, variantId?, quantity* (≥1) }], shippingAddress* (Address minus id), billingAddress?, paymentMethod* ("monnify"|"bank_transfer"|…), discountCode? }</code><br>
+    <strong>Rules (server-side, non-negotiable):</strong> the Inventory re-prices every line from the <em>current</em> product data — client prices are never trusted; it computes <code class="inline">subtotal / shippingCost (free &gt; ₦20,000 else ₦2,000) / total</code>; it snapshots name/price/image onto each line; it atomically <strong>reserves</strong> stock (<strong>422</strong> <code class="inline">INSUFFICIENT_STOCK</code> with per-item availability if short); it generates <code class="inline">orderNumber</code> and <code class="inline">transactionRef</code>; initial <code class="inline">status: "pending"</code>, <code class="inline">payment.status: "pending"</code>.<br>
+    <strong>201:</strong> <code class="inline">Order</code> (full shape) · <strong>422:</strong> <code class="inline">INSUFFICIENT_STOCK</code> / <code class="inline">EMPTY_ORDER</code> · <strong>409:</strong> duplicate idempotency key → original order
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/orders</code> <span class="priority p1">P1</span></h4>
+    <strong>Query:</strong> <code class="inline">userId</code> (customers may only pass their own — enforced against the Bearer token), or admin: <code class="inline">status, startDate, endDate, search (orderNumber/transactionRef), page, limit</code><br>
+    <strong>200:</strong> <code class="inline">{ data: Order[], pagination }</code> · <strong>403:</strong> customer querying someone else's orders
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/orders/{orderNumber}</code> <span class="priority p1">P1</span></h4>
+    <strong>Rule:</strong> owner or admin only (Bearer role check) · <strong>200:</strong> <code class="inline">Order</code> · <strong>403:</strong> <code class="inline">FORBIDDEN</code> · <strong>404:</strong> <code class="inline">ORDER_NOT_FOUND</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-patch">PATCH</span><code class="inline">/orders/{orderNumber}/status</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Used by: admin order panel, and by JOVIT's Monnify webhook (server-to-server)</div>
+    <strong>Body:</strong> <code class="inline">{ status*, note?, trackingNumber?, carrier? }</code><br>
+    <strong>Rules:</strong> only valid transitions of the state machine (<code class="inline">pending → processing → confirmed → shipped → delivered</code>; exits to cancelled/returned/refunded/payment_failed). Appends to <code class="inline">statusHistory</code>. On <code class="inline">cancelled</code>/<code class="inline">refunded</code> the Inventory automatically returns reserved stock. <code class="inline">payment.status → paid</code> is accepted <strong>only</strong> with <code class="inline">payment.transactionId</code> + <code class="inline">amountPaid</code> attached (webhook call).<br>
+    <strong>200:</strong> updated <code class="inline">Order</code> · <strong>422:</strong> <code class="inline">INVALID_TRANSITION</code> (with current and allowed states in details)
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/payments</code> · <span class="method m-get">GET</span><code class="inline">/payments/{transactionRef}</code> <span class="priority p2">P2</span></h4>
+    <div class="ep-meta">Used by: admin payments page (list + totalRevenue) and the checkout success page (status check)</div>
+    <strong>List query:</strong> <code class="inline">status, search, page, limit</code> → <strong>200:</strong> <code class="inline">{ data: [{ orderNumber, transactionRef, payment, status, customer: { firstName, lastName, email }, amount, date }], totalRevenue: number, pagination }</code><br>
+    <strong>Single:</strong> → <strong>200:</strong> <code class="inline">{ status, paymentStatus, orderNumber, total, itemCount }</code> (this powers <code class="inline">/checkout/success</code>) · <strong>404:</strong> <code class="inline">PAYMENT_NOT_FOUND</code>
+  </div>
+
+  <h2 id="s7"><span class="num">7.</span>Customer accounts</h2>
+  <div class="card">
+    <p><strong>Decision (as requested): sign-up continues to work for customers.</strong> The Inventory is the account store; JOVIT's registration/login endpoints become proxies. Passwords are stored <em>only</em> in the Inventory — it must expose a bcrypt-compatible verification path (either it hashes/verifies itself and issues tokens, or it stores bcrypt hashes and JOVIT compares against a fetched hash — Option A recommended).</p>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/auth/register</code> <span class="priority p1">P1</span></h4>
+    <strong>Body:</strong> <code class="inline">{ firstName*, lastName?, email*, password* (Inventory enforces strength ≥ 8) }</code><br>
+    <strong>Rule:</strong> Inventory hashes the password and returns a short-lived <code class="inline">emailVerificationToken</code> for JOVIT to email via Resend.<br>
+    <strong>201:</strong> <code class="inline">{ user: User (no password), emailVerificationToken: string }</code> · <strong>409:</strong> <code class="inline">{ error: { code: "EMAIL_IN_USE" } }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/auth/login</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Replaces the current local credentials check inside NextAuth</div>
+    <strong>Body:</strong> <code class="inline">{ email*, password* }</code><br>
+    <strong>Rules:</strong> Inventory verifies the hash, checks <code class="inline">isActive</code>, updates <code class="inline">lastLogin</code>/<code class="inline">loginCount</code>, returns a token JOVIT embeds in its NextAuth JWT (id + role).<br>
+    <strong>200:</strong> <code class="inline">{ user: User, token: string }</code> · <strong>401:</strong> <code class="inline">{ error: { code: "INVALID_CREDENTIALS" } }</code> · <strong>403:</strong> <code class="inline">{ error: { code: "ACCOUNT_DEACTIVATED" } }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/users/{id}</code> · <span class="method m-patch">PATCH</span><code class="inline">/users/{id}</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Profile page. Bearer must be the user themself (or admin)</div>
+    <strong>PATCH body:</strong> <code class="inline">{ firstName?, lastName?, phone?, avatar? }</code> (whitelist)<br>
+    <strong>200:</strong> <code class="inline">User</code> (never includes password)
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-put">PUT</span><code class="inline">/users/{id}/addresses</code> <span class="priority p2">P2</span></h4>
+    <div class="ep-meta">Whole-list replace is simplest and matches the current address model</div>
+    <strong>Body:</strong> <code class="inline">{ addresses: [Address…] }</code> — Inventory enforces exactly one <code class="inline">isDefault</code><br>
+    <strong>200:</strong> <code class="inline">{ addresses: Address[] }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/auth/verify-email</code> · <span class="method m-post">POST</span><code class="inline">/auth/forgot-password</code> · <span class="method m-post">POST</span><code class="inline">/auth/reset-password</code> <span class="priority p2">P2</span></h4>
+    <strong>verify:</strong> <code class="inline">{ token }</code> → 200 <code class="inline">{ message }</code> / 400 <code class="inline">TOKEN_INVALID_OR_EXPIRED</code><br>
+    <strong>forgot:</strong> <code class="inline">{ email }</code> → always 200 <code class="inline">{ message }</code> (anti-enumeration); returns <code class="inline">resetToken</code> for JOVIT to email<br>
+    <strong>reset:</strong> <code class="inline">{ token, newPassword }</code> → 200 <code class="inline">{ message }</code> / 400 <code class="inline">RESET_TOKEN_INVALID</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-post">POST</span><code class="inline">/auth/google</code> <span class="priority p3">P3</span></h4>
+    <div class="ep-meta">Google OAuth users exist today; keep the flow working</div>
+    <strong>Body:</strong> <code class="inline">{ email, name, googleId, avatar }</code> (JOVIT verifies the Google token first)<br>
+    <strong>Rule:</strong> upsert by email (auto-create, <code class="inline">emailVerified: true</code>)<br>
+    <strong>200:</strong> <code class="inline">{ user: User, token: string, created: boolean }</code>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-del">DELETE</span><code class="inline">/users/{id}</code> <span class="priority p3">P3</span></h4>
+    <strong>Rule:</strong> soft-delete/anonymize (keep orders' references intact) · <strong>200:</strong> <code class="inline">{ id, deleted: true }</code>
+  </div>
+
+  <h2 id="s8"><span class="num">8.</span>Admin accounts (authoritative in the Inventory)</h2>
+  <div class="card">
+    <p><strong>As requested: admin accounts live entirely in the Inventory.</strong> Admin identity, role, and status are owned there; JOVIT only keeps the session cookie.</p>
+    <ul class="clean">
+      <li><code class="inline">POST /auth/register</code> with an <code class="inline">role: "admin"</code> payload must be rejected unless accompanied by an admin-level Bearer token or the bootstrap secret — never self-serve (fixes the current open-registration gap).</li>
+      <li><code class="inline">POST /auth/login</code> returns <code class="inline">role</code> in the user object; JOVIT's NextAuth JWT carries it, exactly as today.</li>
+      <li>Deactivating an admin in the Inventory must take effect within 5 minutes — JOVIT validates the session's user against <code class="inline">GET /users/{id}</code> when the token is older than 5 minutes (cheap re-validation on admin routes).</li>
+      <li>Admin management UI (list/edit/deactivate admins) is an Inventory responsibility; JOVIT's <code class="inline">/admin/users</code> keeps proxying for customer management.</li>
+    </ul>
+    <h3 style="margin-top:18px">Additional admin-facing user-management endpoints (proxied by JOVIT's existing /api/admin/users routes)</h3>
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-get">GET</span><code class="inline">/users</code> <span class="priority p1">P1</span></h4>
+    <div class="ep-meta">Auth: admin Bearer · Used by: admin users table</div>
+    <strong>Query:</strong> <code class="inline">page, limit (def 20), role, isActive, search (name/email)</code><br>
+    <strong>200:</strong> <code class="inline">{ data: User[], pagination }</code> — no password fields, ever
+  </div>
+
+  <div class="endpoint">
+    <h4><span class="method m-patch">PATCH</span><code class="inline">/users/{id}</code> (admin) · <span class="method m-post">POST</span><code class="inline">/users/bulk</code> <span class="priority p2">P2</span></h4>
+    <strong>Admin PATCH:</strong> any field incl. <code class="inline">role</code> and <code class="inline">isActive</code> (password excluded) → 200 <code class="inline">User</code>.<br>
+    <strong>Bulk:</strong> <code class="inline">{ userIds: string[], action: "toggleStatus" | "changeRole", value? }</code> → 200 <code class="inline">{ updated: number }</code>
+  </div>
+
+  <h2 id="s9"><span class="num">9.</span>Outbound webhooks (Inventory → JOVIT)</h2>
+  <div class="card">
+    <p>The Inventory should notify JOVIT when data changes outside an order flow, so the storefront never shows stale data. JOVIT exposes <code class="inline">POST /api/webhooks/inventory</code> and validates an HMAC-SHA256 signature header (<code class="inline">X-Inventory-Signature</code>) against a shared secret, with a timestamp to block replays.</p>
+    <table>
+      <tr><th style="width:28%">Event</th><th>Payload &amp; JOVIT reaction</th></tr>
+      <tr><td><code class="inline">product.updated</code> / <code class="inline">product.deactivated</code></td><td><code class="inline">{ id, slug, changedFields }</code> → purge the product cache; if deactivated, drop it from listings.</td></tr>
+      <tr><td><code class="inline">stock.changed</code></td><td><code class="inline">{ itemId, variantId?, stockQuantity }</code> → update "in stock" badges and cancel "backorder-able" behavior at zero.</td></tr>
+      <tr><td><code class="inline">category.updated</code></td><td><code class="inline">{ id, slug }</code> → invalidate category navigation.</td></tr>
+      <tr><td><code class="inline">order.status_changed</code></td><td><code class="inline">{ orderNumber, status, changedAt, note? }</code> → optional customer notification email (e.g. "shipped" with tracking number).</td></tr>
+    </table>
+    <p style="margin-top:10px">Delivery rules: at-least-once with exponential backoff (1m/5m/30m/2h, max 24h), retries stop after 24h, and every delivery is signed and timestamped.</p>
+  </div>
+
+  <h2 id="s10"><span class="num">10.</span>Build &amp; rollout plan</h2>
+  <div class="card">
+    <div class="note green" style="margin:0 0 14px"><strong>Migration principle: the frontend never changes.</strong> All work is behind the existing <code class="inline">/api/*</code> surface — each handler swaps "query MongoDB" for "call the Inventory", keeping the current response shapes byte-for-byte.</div>
+    <table>
+      <tr><th style="width:12%">Phase</th><th style="width:36%">Work</th><th>Detail</th></tr>
+      <tr><td><span class="priority p1">P1</span></td><td>Adapter + auth + catalog reads</td><td>Shared Inventory client (base URL, API key, retries, error mapping), Inventory-backed NextAuth credentials provider, then <code class="inline">GET /products</code>, <code class="inline">GET /products/{id}</code>, <code class="inline">GET /categories</code>. Storefront fully browsable against the Inventory.</td></tr>
+      <tr><td><span class="priority p1">P1</span></td><td>Orders + payment loop</td><td><code class="inline">POST /orders</code> with re-pricing and stock reservation; Monnify init uses the Inventory order's <code class="inline">transactionRef</code>; webhook patches order status and triggers <code class="inline">stock-adjustment</code> for fulfilled units.</td></tr>
+      <tr><td><span class="priority p1">P1</span></td><td>Admin catalog CRUD</td><td>Products and categories create/edit/delete proxied; both <strong>now behind a real admin role check</strong> (closing the current open-access gap).</td></tr>
+      <tr><td><span class="priority p2">P2</span></td><td>Accounts sync, payments list, addresses</td><td>Registration/login/verify/reset against Inventory; admin users management; payments list; address storage.</td></tr>
+      <tr><td><span class="priority p2">P2</span></td><td>Webhooks + cache invalidation</td><td>Inventory → JOVIT webhook receiver; short-TTL caching on catalog reads with webhook-driven purging.</td></tr>
+      <tr><td><span class="priority p3">P3</span></td><td>Bulk import, tickets relocation, cleanup</td><td>Bulk upload to <code class="inline">POST /products/bulk</code>; move tickets to the project's Supabase instance; drop MongoDB dependency entirely.</td></tr>
+    </table>
+    <h3 style="margin-top:18px">Rollout safety</h3>
+    <ul class="clean">
+      <li><strong>Seeding:</strong> one-time export of existing Mongo data (products, categories, orders, users) into the Inventory before cutover; verify counts and spot-check records.</li>
+      <li><strong>Parallel-run:</strong> a feature flag routes reads to either backend during verification; compare responses before full cutover.</li>
+      <li><strong>Cutover order:</strong> reads → writes → accounts → decommission Mongo. Keep a Mongo read-only fallback for 30 days.</li>
+      <li><strong>Timeouts &amp; failures:</strong> 10s timeout on Inventory calls; catalog read failures fall back to a 60-second-stale cache rather than a blank page; order creation failures fail loudly (never silently drop an order).</li>
+    </ul>
+  </div>
+
+  <h2 id="s11"><span class="num">11.</span>Acceptance checklist</h2>
+  <div class="card">
+    <ul class="clean">
+      <li>Every endpoint in §4–§8 returns the exact shapes above (this is the contract — field names matter).</li>
+      <li>All list endpoints return the <code class="inline">{ data, pagination }</code> envelope; all errors use the <code class="inline">{ error: { code, message } }</code> envelope with correct HTTP status.</li>
+      <li>Order creation re-prices from Inventory data and rejects under-priced client input; stock reservation is atomic and idempotent.</li>
+      <li>Only the order-status endpoint can mark a payment paid, and only with transaction evidence attached.</li>
+      <li>Passwords are never returned by any endpoint, in any state.</li>
+      <li>Admin endpoints reject callers without an admin role (403) — including JOVIT's proxies.</li>
+      <li>Cancelled/refunded orders return reserved stock automatically.</li>
+      <li>Webhook deliveries are signed, timestamped, and retried on schedule.</li>
+      <li>End-to-end test: browse → add to cart → order created in Inventory → pay via Monnify → webhook marks paid → stock decremented → order visible in the customer dashboard and admin panel.</li>
+    </ul>
+  </div>
+
+  <footer>JOVIT System Documentation · Requirements v1 · Generated December 2026 · Companion files: schema.html, flow.html</footer>
+</div>
+</body>
+</html>

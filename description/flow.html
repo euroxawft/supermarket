@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JOVIT System — How the System Works (Flow Documentation)</title>
+<style>
+  :root {
+    --ink: #1a2332; --muted: #5b6b7f; --line: #e3e8ef; --bg: #f7f9fb;
+    --green: #0e7a5f; --green-soft: #e6f4ef; --orange: #c2570e; --orange-soft: #fdf0e6;
+    --red: #b42318; --red-soft: #fdeceb; --blue: #175cd3; --blue-soft: #eaf1fd;
+    --card: #ffffff; --code-bg: #0f1720; --code-ink: #d7e2ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.65; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 96px; }
+  header.hero { background: linear-gradient(135deg, #0e3b30 0%, #0e7a5f 100%); color: #fff; padding: 48px 24px; }
+  header.hero h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  header.hero p { margin-top: 8px; color: #cfe8df; max-width: 760px; }
+  .badge-row { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 14px; font-size: 13px; }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-top: 24px; }
+  nav.toc strong { color: var(--green); }
+  nav.toc ol { margin: 8px 0 0 20px; columns: 2; column-gap: 40px; }
+  nav.toc li { margin-bottom: 4px; font-size: 14px; }
+  nav.toc a { color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { color: var(--green); text-decoration: underline; }
+  h2 { font-size: 24px; margin: 52px 0 8px; letter-spacing: -0.01em; padding-top: 12px; border-top: 1px solid var(--line); }
+  h2 .num { color: var(--green); margin-right: 8px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  h4 { font-size: 15.5px; margin: 18px 0 6px; }
+  p.lead { color: var(--muted); margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-top: 14px; }
+  .note { border-left: 4px solid var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 14px 18px; margin: 16px 0; font-size: 14.5px; }
+  .note.green { border-left-color: var(--green); background: var(--green-soft); }
+  .note.red { border-left-color: var(--red); background: var(--red-soft); }
+  .note.blue { border-left-color: var(--blue); background: var(--blue-soft); }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th { text-align: left; background: #eef2f6; font-weight: 600; padding: 10px 12px; border: 1px solid var(--line); }
+  td { padding: 9px 12px; border: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #fbfcfd; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code.inline { background: #eef2f6; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 13px; color: #24435a; }
+  pre { background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 18px; overflow-x: auto; font-size: 13px; line-height: 1.55; margin-top: 12px; }
+  .method { display: inline-block; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 2px 8px; margin-right: 6px; font-family: ui-monospace, Menlo, monospace; }
+  .m-get { background: var(--green-soft); color: var(--green); }
+  .m-post { background: var(--blue-soft); color: var(--blue); }
+  .m-put, .m-patch { background: var(--orange-soft); color: var(--orange); }
+  .m-del { background: var(--red-soft); color: var(--red); }
+  .ok { color: var(--green); font-weight: 600; }
+  .err { color: var(--red); font-weight: 600; }
+  ul.clean { margin: 8px 0 0 20px; }
+  ul.clean li { margin-bottom: 6px; }
+  .step { display: flex; gap: 14px; margin: 14px 0; }
+  .step .n { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .step .b { flex: 1; padding-top: 3px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 64px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>JOVIT System — How the System Works</h1>
+    <p>The complete flow documentation: architecture, every frontend page, every backend API with its routes and response shapes, and step-by-step walkthroughs of each user journey. Written for someone who has never seen this system before.</p>
+    <div class="badge-row">
+      <span class="chip">Next.js (App Router)</span>
+      <span class="chip">MongoDB via Mongoose</span>
+      <span class="chip">Payments: Monnify</span>
+      <span class="chip">Email: Resend</span>
+      <span class="chip">Auth: NextAuth (JWT sessions)</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#s1">What this system is (and is not)</a></li>
+      <li><a href="#s2">Architecture overview</a></li>
+      <li><a href="#s3">Authentication &amp; roles</a></li>
+      <li><a href="#s4">All frontend pages</a></li>
+      <li><a href="#s5">All backend APIs, routes &amp; responses</a></li>
+      <li><a href="#s6">Flow: browsing &amp; search</a></li>
+      <li><a href="#s7">Flow: cart</a></li>
+      <li><a href="#s8">Flow: checkout &amp; payment</a></li>
+      <li><a href="#s9">Flow: order fulfilment (admin)</a></li>
+      <li><a href="#s10">Flow: admin product &amp; category management</a></li>
+      <li><a href="#s11">Flow: customer account &amp; dashboard</a></li>
+      <li><a href="#s12">Flow: support tickets</a></li>
+      <li><a href="#s13">Flow: emails</a></li>
+      <li><a href="#s14">Known security gaps</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="s1"><span class="num">1.</span>What this system is (and is not)</h2>
+  <div class="card">
+    <p><strong>JOVIT</strong> is a Nigerian multi-branch <strong>e-commerce store for beauty and personal-care products</strong>. Customers browse products online, add them to a cart, pay with Monnify (card / bank transfer / USSD), and admins manage the catalog, orders, payments, users, and support tickets from a dashboard.</p>
+    <div class="note" style="margin-top:14px"><strong>Important:</strong> the system contains <strong>no reservation, room-booking, dishes, drinks, menus, or open-kitchen features</strong>. Those concepts do not exist anywhere in the code. This document describes the system exactly as it is built, so the reader gets a truthful picture. (A rough equivalent of "what the admin creates" here is: products, categories, and admin accounts — covered in section 10.)</div>
+    <p style="margin-top:10px">Physical branch information (addresses, hours, services) is marketing content stored as static data — there is no branch management in the admin.</p>
+  </div>
+
+  <h2 id="s2"><span class="num">2.</span>Architecture overview</h2>
+  <div class="card">
+<pre>
+┌────────────────────────────────────────────────────────────────────┐
+│  BROWSER (customer or admin)                                       │
+│  Next.js pages — mostly client components calling fetch("/api/…")  │
+│  State: Zustand stores + localStorage mirrors (cart, auth)         │
+└──────────────────────────────┬─────────────────────────────────────┘
+                               │ HTTPS (same origin)
+┌──────────────────────────────▼─────────────────────────────────────┐
+│  NEXT.JS SERVER — app/api/**/route.ts  (the backend)               │
+│  • connectDB() → MongoDB (Mongoose, singleton connection)          │
+│  • NextAuth: session cookies (JWT strategy, id + role in token)    │
+│  • Cloudinary: product/category image hosting (delete-side calls)  │
+│  • Resend: transactional email (verify, order confirmation, reset) │
+└───────┬───────────────────────┬───────────────────────┬────────────┘
+        │                       │                       │
+        ▼                       ▼                       ▼
+   MongoDB (data)          Monnify API            Monnify → webhook
+   users, items,           init checkout          POST /api/webhooks/
+   categories, carts,      (hosted page)          monnify (HMAC-SHA512
+   orders, tickets                                signed, marks orders paid)
+</pre>
+    <ul class="clean">
+      <li><strong>One codebase, two roles:</strong> the same Next.js app serves the storefront (<code class="inline">/</code>, <code class="inline">/products</code>…) and the admin panel (<code class="inline">/admin/…</code>).</li>
+      <li><strong>Backend = API routes:</strong> there is no separate server. Every backend capability is an endpoint under <code class="inline">/api</code> in the same app.</li>
+      <li><strong>Data:</strong> 6 MongoDB collections — User, Item (product), Category, Cart, Order, Ticket. Full field details are in <code class="inline">schema.html</code>.</li>
+      <li><strong>Images:</strong> uploaded to Cloudinary on the admin side; the database stores URLs only. Deletes of products/categories attempt a Cloudinary cleanup first.</li>
+      <li><strong>Payments:</strong> the browser is redirected to Monnify's hosted checkout; Monnify then calls our webhook, which is the <em>only</em> thing that marks an order paid.</li>
+    </ul>
+  </div>
+
+  <h2 id="s3"><span class="num">3.</span>Authentication &amp; roles</h2>
+  <div class="card">
+    <h3>How sign-in works</h3>
+    <ul class="clean">
+      <li><strong>NextAuth with a JWT session strategy.</strong> Two providers: <strong>Google OAuth</strong> and <strong>Credentials</strong> (email + password checked against the bcrypt hash in MongoDB).</li>
+      <li>The session token carries <code class="inline">id</code> and <code class="inline">role</code> ("user" | "admin"). The frontend reads <code class="inline">session.user.role</code> to decide whether menu links go to <code class="inline">/dashboard</code> or <code class="inline">/admin</code>.</li>
+      <li>Google sign-ins auto-create a user record (role "user", email verified, random password).</li>
+      <li>Deactivated accounts (<code class="inline">isActive: false</code>) are refused at the credentials check.</li>
+    </ul>
+    <h3>How each API authenticates</h3>
+    <table>
+      <tr><th style="width:34%">Route group</th><th>Mechanism</th></tr>
+      <tr><td><code class="inline">/api/user/*</code>, <code class="inline">/api/orders</code>, <code class="inline">/api/cart</code></td><td>NextAuth session via <code class="inline">auth()</code>. Ownership is enforced by scoping queries to <code class="inline">session.user.id</code>.</td></tr>
+      <tr><td><code class="inline">/api/auth/*</code> (login, register, verify, reset)</td><td>Public — these create or recover the session itself.</td></tr>
+      <tr><td><code class="inline">/api/items</code>, <code class="inline">/api/items/[id]</code>, <code class="inline">/api/categories</code> (GET)</td><td>Public read endpoints for the storefront.</td></tr>
+      <tr><td><code class="inline">/api/auth/delete-account</code></td><td>A separate mechanism: <code class="inline">Authorization: Bearer &lt;jwt&gt;</code> header verified against <code class="inline">JWT_SECRET</code>.</td></tr>
+      <tr><td><code class="inline">/api/admin/*</code></td><td><span class="err">None.</span> See the security section — this is a known gap, not a design.</td></tr>
+      <tr><td><code class="inline">/api/webhooks/monnify</code></td><td>HMAC-SHA512 signature header + production IP whitelist.</td></tr>
+    </table>
+  </div>
+
+  <h2 id="s4"><span class="num">4.</span>All frontend pages</h2>
+  <p class="lead">Every page in the app, what it shows, and which APIs it calls. "—" means the page makes no API calls.</p>
+
+  <div class="card">
+    <h3>Storefront</h3>
+    <table>
+      <tr><th style="width:22%">Page (URL)</th><th style="width:44%">What it shows / does</th><th>APIs called</th></tr>
+      <tr><td><code class="inline">/</code> Homepage</td><td>Welcome slider, brand strip, featured product, category grid, brand options, latest products, promo section, branch cards, footer.</td><td><code class="inline">GET /api/categories</code>, <code class="inline">GET /api/items</code> (with various <code class="inline">?category=</code>, <code class="inline">?limit=</code>, <code class="inline">?sort=</code>)</td></tr>
+      <tr><td><code class="inline">/products</code></td><td>Full catalog with sidebar filters (search, category, brand, price range), sort, grid/list toggle, pagination (12/page). Add-to-cart works.</td><td><code class="inline">GET /api/items?q&amp;category&amp;brand&amp;minPrice&amp;maxPrice&amp;sort&amp;page&amp;limit</code>, <code class="inline">PATCH /api/cart</code></td></tr>
+      <tr><td><code class="inline">/products/[slug]</code></td><td>Product detail: image gallery, price/discount, stock status, quantity picker, variant selector, description, features, trust badges. Add-to-cart with toast.</td><td><code class="inline">GET /api/items/[slug]</code>, <code class="inline">PATCH /api/cart</code></td></tr>
+      <tr><td><code class="inline">/category/[slug]</code></td><td>Category header + product grid for that category.</td><td><code class="inline">GET /api/categories?slug=</code>, <code class="inline">GET /api/items?category=</code></td></tr>
+      <tr><td><code class="inline">/brand/[slug]</code></td><td>Product grid filtered by brand name.</td><td><code class="inline">GET /api/items?brand=</code></td></tr>
+      <tr><td><code class="inline">/branches/[slug]</code></td><td>Physical branch info (address, hours, services, map link) from static data; pre-rendered. No API.</td><td>—</td></tr>
+      <tr><td><code class="inline">/about</code>, <code class="inline">/help</code>, <code class="inline">/privacy</code>, <code class="inline">/terms</code>, <code class="inline">/returns</code>, <code class="inline">/shipping</code></td><td>Static content pages.</td><td>—</td></tr>
+      <tr><td><code class="inline">/paymentDetails/[slug]</code></td><td>Manual bank-transfer instructions (account number with copy buttons, WhatsApp proof-of-payment link). A legacy alternative to Monnify checkout.</td><td>—</td></tr>
+      <tr><td><code class="inline">/api-doc</code></td><td>Internal API documentation page.</td><td>—</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Authentication</h3>
+    <table>
+      <tr><th style="width:22%">Page (URL)</th><th style="width:44%">What it shows / does</th><th>APIs called</th></tr>
+      <tr><td><code class="inline">/auth/login</code></td><td>Email/password sign-in + Google button. Success → <code class="inline">/dashboard</code>.</td><td>NextAuth <code class="inline">signIn("credentials")</code>, <code class="inline">signIn("google")</code></td></tr>
+      <tr><td><code class="inline">/auth/register</code></td><td>Create an account; triggers a verification email; then → login.</td><td><code class="inline">POST /api/auth/register</code></td></tr>
+      <tr><td><code class="inline">/auth/verify-email?token=</code></td><td>Verifies the emailed token on load, then → login.</td><td><code class="inline">GET /api/auth/verify-email?token=</code></td></tr>
+      <tr><td><code class="inline">/auth/admin/login</code></td><td>Same credentials sign-in, success → <code class="inline">/admin</code>.</td><td>NextAuth credentials</td></tr>
+      <tr><td><code class="inline">/auth/admin/register</code></td><td>Admin account creation gated by a shared secret key.</td><td><code class="inline">POST /api/admin/register</code></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Checkout</h3>
+    <table>
+      <tr><th style="width:22%">Page (URL)</th><th style="width:44%">What it shows / does</th><th>APIs called</th></tr>
+      <tr><td><code class="inline">/checkout</code></td><td>Multi-step: pick a saved address or enter a new one (optionally save it) → start payment → browser redirects to Monnify's hosted checkout.</td><td><code class="inline">GET /api/cart</code>, <code class="inline">GET /api/user/addresses</code>, <code class="inline">POST /api/user/addresses</code>, <code class="inline">POST /api/payments/monnify/init</code></td></tr>
+      <tr><td><code class="inline">/checkout/success?ref=</code></td><td>After returning from Monnify: verifies the payment and shows paid / failed / pending with the order number.</td><td><code class="inline">GET /api/payments/[ref]</code></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Customer dashboard (<code class="inline">/dashboard</code>)</h3>
+    <table>
+      <tr><th style="width:22%">Page (URL)</th><th style="width:44%">What it shows / does</th><th>APIs called</th></tr>
+      <tr><td><code class="inline">/dashboard</code></td><td>Overview: order, wishlist and ticket summary.</td><td><code class="inline">GET /api/orders</code>, <code class="inline">GET /api/user/wishlist</code>, <code class="inline">GET /api/user/tickets</code></td></tr>
+      <tr><td><code class="inline">/dashboard/orders</code></td><td>Order list with filters; click for full order detail.</td><td><code class="inline">GET /api/orders</code>, <code class="inline">GET /api/orders/[orderNumber]</code></td></tr>
+      <tr><td><code class="inline">/dashboard/profile</code></td><td>Edit personal details; manage saved addresses (add, edit, delete, set default).</td><td><code class="inline">GET/PATCH /api/user/profile</code>, <code class="inline">GET/POST /api/user/addresses</code>, <code class="inline">PATCH/DELETE /api/user/addresses/[id]</code>, <code class="inline">PATCH /api/user/addresses/[id]/default</code>, <code class="inline">GET/DELETE /api/user/payment-methods</code></td></tr>
+      <tr><td><code class="inline">/dashboard/ticket</code></td><td>Create support tickets; view threads and reply.</td><td><code class="inline">GET/POST /api/user/tickets</code>, <code class="inline">GET /api/user/tickets/[id]</code>, <code class="inline">POST /api/user/tickets/[id]/messages</code></td></tr>
+      <tr><td><code class="inline">/dashboard/wishlist</code></td><td>Saved products; toggle/remove items.</td><td><code class="inline">GET/POST/DELETE /api/user/wishlist</code></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Admin panel (<code class="inline">/admin</code>)</h3>
+    <table>
+      <tr><th style="width:22%">Page (URL)</th><th style="width:44%">What it shows / does</th><th>APIs called</th></tr>
+      <tr><td><code class="inline">/admin</code></td><td>Dashboard KPIs: orders, users, products counts and recent activity.</td><td><code class="inline">GET /api/admin/orders?limit=1000</code>, <code class="inline">GET /api/admin/users?limit=1</code>, <code class="inline">GET /api/admin/items?limit=1</code></td></tr>
+      <tr><td><code class="inline">/admin/products</code></td><td>Product table with search/filters; create &amp; edit modals; single and bulk delete.</td><td><code class="inline">GET/POST /api/admin/items</code>, <code class="inline">GET/PATCH/DELETE /api/admin/items/[id]</code>, <code class="inline">GET /api/admin/categories</code></td></tr>
+      <tr><td><code class="inline">/admin/products/bulk</code></td><td>Upload an Excel/CSV sheet to import many products at once.</td><td><code class="inline">POST /api/admin/items/bulk</code> (multipart file)</td></tr>
+      <tr><td><code class="inline">/admin/categories</code></td><td>Category cards; create/edit modal; delete (with image cleanup).</td><td><code class="inline">GET/POST /api/admin/categories</code>, <code class="inline">GET/PUT/DELETE /api/admin/categories/[id]</code></td></tr>
+      <tr><td><code class="inline">/admin/orders</code></td><td>Order table with status filters and search; detail panel; change status, add tracking number/carrier.</td><td><code class="inline">GET /api/admin/orders</code>, <code class="inline">GET/PATCH /api/admin/orders/[orderNumber]</code></td></tr>
+      <tr><td><code class="inline">/admin/payments</code></td><td>Transaction list with revenue total and status filters; payment detail panel.</td><td><code class="inline">GET /api/admin/payments</code>, <code class="inline">GET /api/admin/payments/[transactionId]</code></td></tr>
+      <tr><td><code class="inline">/admin/users</code></td><td>User table with role/status filters and search; edit user (incl. role), toggle active, delete, bulk actions.</td><td><code class="inline">GET/PATCH /api/admin/users</code>, <code class="inline">GET/PATCH/DELETE /api/admin/users/[id]</code></td></tr>
+      <tr><td><code class="inline">/admin/tickets</code></td><td>Support queue with priority/status filters; ticket thread panel; reply, assign, change status/priority.</td><td><code class="inline">GET/POST /api/admin/tickets</code>, <code class="inline">GET/PATCH /api/admin/tickets/[id]</code></td></tr>
+    </table>
+  </div>
+
+  <h2 id="s5"><span class="num">5.</span>All backend APIs, routes &amp; responses</h2>
+  <p class="lead">Every endpoint with its method, full path, inputs, and exact response shapes. Conventions: errors are always <code class="inline">{ "error": "message" }</code> with an appropriate HTTP status; list endpoints wrap results in an object with a <code class="inline">pagination</code> block unless noted.</p>
+
+  <div class="card">
+    <h3>5.1 Authentication &amp; accounts — <code class="inline">/api/auth/*</code>, <code class="inline">/api/admin/register</code></h3>
+    <table>
+      <tr><th style="width:30%">Endpoint</th><th>Request → Responses</th></tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/auth/login</code><br><span style="font-size:12px;color:var(--muted)">public</span></td>
+        <td><strong>Body:</strong> <code class="inline">{ email, password }</code><br>
+        <span class="ok">200:</span> <code class="inline">{ message: "Login successful", user: { _id, firstName, lastName, email, role, avatar, emailVerified } }</code><br>
+        <span class="err">401:</span> <code class="inline">{ error: "Invalid credentials" }</code> · <span class="err">403:</span> <code class="inline">{ error: "Account deactivated" }</code> · <span class="err">500:</span> <code class="inline">{ error }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/auth/register</code><br><span style="font-size:12px;color:var(--muted)">public</span></td>
+        <td><strong>Body:</strong> <code class="inline">{ firstName, lastName, email, password }</code><br>
+        <span class="ok">201:</span> <code class="inline">{ message: "Registration successful. Please verify your email.", user: { _id, firstName, lastName, email, role, emailVerified, isActive, createdAt } }</code><br>
+        <span class="err">400:</span> <code class="inline">{ error: "Email already in use" }</code> · <span class="err">500:</span> <code class="inline">{ error }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/auth/verify-email?token=</code><br><span style="font-size:12px;color:var(--muted)">public</span></td>
+        <td><span class="ok">200:</span> <code class="inline">{ message: "Email verified successfully" }</code><br>
+        <span class="err">400:</span> <code class="inline">{ error: "Missing token" }</code> · <code class="inline">{ error: "Invalid or expired token" }</code> · <span class="err">500:</span> <code class="inline">{ error }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/auth/forgot-password</code><br><span style="font-size:12px;color:var(--muted)">public</span></td>
+        <td><strong>Body:</strong> <code class="inline">{ email }</code><br>
+        <span class="ok">200 (always, anti-enumeration):</span> <code class="inline">{ message: "If an account exists, a reset link has been sent." }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/auth/reset-password</code><br><span style="font-size:12px;color:var(--muted)">public</span></td>
+        <td><strong>Body:</strong> <code class="inline">{ token, newPassword }</code><br>
+        <span class="ok">200:</span> <code class="inline">{ message: "Password reset successful. You can now login." }</code><br>
+        <span class="err">400:</span> <code class="inline">{ error: "Invalid or expired reset token" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-del">DELETE</span><code class="inline">/api/auth/delete-account</code><br><span style="font-size:12px;color:var(--muted)">Bearer JWT header</span></td>
+        <td><strong>Header:</strong> <code class="inline">Authorization: Bearer &lt;jwt&gt;</code><br>
+        <span class="ok">200:</span> <code class="inline">{ success: true }</code><br>
+        <span class="err">401:</span> <code class="inline">{ error: "Unauthorized" }</code> · <span class="err">404:</span> <code class="inline">{ error: "User not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/admin/register</code><br><span style="font-size:12px;color:var(--muted)">shared secret</span></td>
+        <td><strong>Body:</strong> <code class="inline">{ firstName, lastName, email, password, secretKey }</code> — <code class="inline">secretKey</code> must match <code class="inline">ADMIN_REGISTRATION_SECRET</code><br>
+        <span class="ok">201:</span> <code class="inline">{ message: "Admin account created", id }</code><br>
+        <span class="err">403:</span> <code class="inline">{ error: "Invalid registration secret" }</code> · <span class="err">400:</span> <code class="inline">{ error: "Email already in use" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET/POST</span><code class="inline">/api/auth/[...nextauth]</code></td>
+        <td>The NextAuth handler itself (session/CSRF JSON, redirects). Also exposes <code class="inline">auth</code>, <code class="inline">signIn</code>, <code class="inline">signOut</code>.</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>5.2 Storefront catalog — public reads</h3>
+    <table>
+      <tr><th style="width:30%">Endpoint</th><th>Request → Responses</th></tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/items</code></td>
+        <td><strong>Query:</strong> <code class="inline">q, category (slug), brand, minPrice, maxPrice, sort, page (def 1), limit (def 12, max 50)</code><br>
+        <span class="ok">200:</span> <code class="inline">{ items: [Item…], pagination: { total, page, pages, hasMore } }</code> — each item has <code class="inline">category</code> populated as <code class="inline">{ _id, name, slug }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/items/[id]</code></td>
+        <td><strong>Param:</strong> ObjectId <em>or</em> slug. Active items only.<br>
+        <span class="ok">200:</span> full Item object (category populated)<br>
+        <span class="err">404:</span> <code class="inline">{ error: "Product not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/categories</code></td>
+        <td><strong>Query:</strong> <code class="inline">?slug=</code> → single category object; otherwise an array of all categories.<br>
+        <span class="err">404:</span> <code class="inline">{ error: "Category not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/categories/[id]</code></td>
+        <td><span class="ok">200:</span> category object · <span class="err">404:</span> <code class="inline">{ error: "Category not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/categories</code><br><span style="font-size:12px;color:var(--muted)">⚠ currently public</span></td>
+        <td><strong>Body:</strong> category fields. <span class="ok">201:</span> created category.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/hello</code></td>
+        <td><span class="ok">200:</span> <code class="inline">{ message: "Hello from Simverge Technologies!" }</code> — smoke-test endpoint.</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>5.3 Cart — <code class="inline">/api/cart</code> <span style="font-size:13px;color:var(--muted)">(NextAuth session, or a <code>session-id</code> cookie for guests)</span></h3>
+    <table>
+      <tr><th style="width:30%">Endpoint</th><th>Request → Responses</th></tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/cart</code></td>
+        <td><span class="ok">200:</span> the cart document, or an empty shape: <code class="inline">{ items: [], userId }</code> / <code class="inline">{ items: [], sessionId }</code> / <code class="inline">{ items: [] }</code> for anonymous visitors.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-patch">PATCH</span><code class="inline">/api/cart</code></td>
+        <td><strong>Body:</strong> <code class="inline">{ productId, variantId?, quantity, sessionId? }</code> — <code class="inline">quantity: 0</code> removes the line; otherwise it validates against stock and sets the quantity.<br>
+        <span class="ok">200:</span> updated cart document<br>
+        <span class="err">400:</span> <code class="inline">{ error: "Insufficient stock. Only N available" }</code> · <span class="err">401:</span> <code class="inline">{ error: "Authentication or valid session required" }</code> · <span class="err">404:</span> <code class="inline">{ error: "Item not found in cart" | "Product not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-del">DELETE</span><code class="inline">/api/cart</code></td>
+        <td><span class="ok">200:</span> <code class="inline">{ success: true, message: "Cart cleared", cartId }</code> · <span class="err">400:</span> <code class="inline">{ error: "No cart to clear" }</code></td>
+      </tr>
+    </table>
+    <p style="font-size:13.5px;color:var(--muted);margin-top:8px">Note: adding to cart is done through this PATCH endpoint (upsert per product/variant), not a dedicated POST.</p>
+  </div>
+
+  <div class="card">
+    <h3>5.4 Orders (customer) — <code class="inline">/api/orders</code></h3>
+    <table>
+      <tr><th style="width:30%">Endpoint</th><th>Request → Responses</th></tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/orders</code></td>
+        <td><strong>Query:</strong> optional <code class="inline">?type=light</code> (returns only <code class="inline">orderNumber, total, status, createdAt</code>).<br>
+        <span class="ok">200:</span> raw array of the signed-in user's orders, newest first. <span class="err">401:</span> <code class="inline">{ error: "Unauthorized" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/orders</code></td>
+        <td><strong>Body:</strong> <code class="inline">{ shippingAddress, paymentMethod }</code> — builds the order from the user's server-side cart, computes totals (free shipping over ₦20,000, else ₦2,000), generates <code class="inline">transactionRef</code>, and clears the cart.<br>
+        <span class="ok">201:</span> <code class="inline">{ message: "Order created successfully", orderNumber, transactionRef, total }</code><br>
+        <span class="err">400:</span> <code class="inline">{ error: "Cart is empty" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/orders/[orderNumber]</code></td>
+        <td>Ownership-checked (only the buyer can fetch).<br>
+        <span class="ok">200:</span> the full order object · <span class="err">404:</span> <code class="inline">{ error: "Order not found" }</code></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>5.5 User profile, addresses, wishlist, tickets — <code class="inline">/api/user/*</code> <span style="font-size:13px;color:var(--muted)">(session; owner-scoped)</span></h3>
+    <table>
+      <tr><th style="width:34%">Endpoint</th><th>Request → Responses</th></tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-patch">PATCH</span> <code class="inline">/api/user/profile</code></td>
+        <td>PATCH body (whitelisted): <code class="inline">{ firstName?, lastName?, phone?, avatar? }</code>.<br>
+        <span class="ok">200:</span> full user object without <code class="inline">password</code>. <span class="err">401:</span> <code class="inline">{ error: "Unauthorized" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-post">POST</span> <code class="inline">/api/user/addresses</code></td>
+        <td>POST body: an address object (first address auto-becomes default; <code class="inline">isDefault</code> unsets others).<br>
+        <span class="ok">200:</span> the full updated addresses array (POST returns 200, not 201).</td>
+      </tr>
+      <tr>
+        <td><span class="method m-patch">PATCH</span> / <span class="method m-del">DELETE</span> <code class="inline">/api/user/addresses/[id]</code></td>
+        <td>PATCH body: any address fields. <span class="ok">200:</span> updated addresses array (PATCH) or <code class="inline">{ message: "Address deleted" }</code> (DELETE). <span class="err">404:</span> <code class="inline">{ error: "Address not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-patch">PATCH</span> <code class="inline">/api/user/addresses/[id]/default</code></td>
+        <td><span class="ok">200:</span> <code class="inline">{ success: true, addresses: […], message: "Default address updated successfully" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-del">DELETE</span> <code class="inline">/api/user/payment-methods</code></td>
+        <td>GET → array of saved cards (<code class="inline">cardToken, lastFour, cardType, expMonth, expYear, isDefault</code>). DELETE <code class="inline">?id=</code> → <code class="inline">{ message: "Payment method removed" }</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-post">POST</span> <code class="inline">/api/user/wishlist</code></td>
+        <td>POST body: <code class="inline">{ itemId }</code> (idempotent). GET → wishlist array with items populated (<code class="inline">title, price, images, slug, stockQuantity</code>). POST → updated wishlist array.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-del">DELETE</span> <code class="inline">/api/user/wishlist?itemId=</code></td>
+        <td><span class="ok">200:</span> <code class="inline">{ message: "Removed from wishlist" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-post">POST</span> <code class="inline">/api/user/tickets</code></td>
+        <td>POST body: <code class="inline">{ subject, content, type, priority?, orderId?, productId?, attachments? }</code>.<br>
+        <span class="ok">200:</span> array of the user's tickets, messages excluded (GET) · <span class="ok">201:</span> <code class="inline">{ message: "Ticket created successfully", ticketNumber, id }</code> (POST). <span class="err">400:</span> <code class="inline">{ error: "Subject, content, and type are required" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> <code class="inline">/api/user/tickets/[id]</code></td>
+        <td>Ownership-checked. <span class="ok">200:</span> ticket with the linked order summarized (<code class="inline">orderNumber, status, total</code>).</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span> <code class="inline">/api/user/tickets/[id]/messages</code></td>
+        <td>Body: <code class="inline">{ content, attachments? }</code>. <span class="ok">201:</span> the updated ticket.<br>
+        <span class="err">400:</span> <code class="inline">{ error: "Cannot reply to a closed ticket" }</code></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>5.6 Payments — <code class="inline">/api/payments/*</code> and the Monnify webhook</h3>
+    <table>
+      <tr><th style="width:34%">Endpoint</th><th>Request → Responses</th></tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/payments/monnify/init</code></td>
+        <td><strong>Body:</strong> <code class="inline">{ amount, currencyCode?="NGN", reference?, customerEmail, customerName, customerMobileNumber, paymentMethods? }</code>. Creates a pending Order, then asks Monnify for a hosted checkout.<br>
+        <span class="ok">200:</span> <code class="inline">{ success: true, checkoutUrl: "https://…" }</code> — the browser is redirected there.<br>
+        <span class="err">400:</span> <code class="inline">{ error: "Invalid amount" | "Customer name, email and phone are required" | … }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/payments</code></td>
+        <td><strong>Body:</strong> <code class="inline">{ orderId, customerEmail, customerName }</code> — re-initializes payment for an existing order using its <code class="inline">transactionRef</code>.<br>
+        <span class="ok">200:</span> Monnify's response body (<code class="inline">checkoutUrl</code>, <code class="inline">transactionReference</code>, …) passed through.<br>
+        <span class="err">400:</span> <code class="inline">{ error: "Order is already paid" }</code> · <span class="err">404:</span> <code class="inline">{ error: "Order not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span><code class="inline">/api/payments/[transactionId]</code></td>
+        <td><strong>Param:</strong> the internal <code class="inline">transactionRef</code> (this is what <code class="inline">?ref=</code> on the success page holds).<br>
+        <span class="ok">200:</span> <code class="inline">{ status, paymentStatus, orderNumber, total, itemCount }</code><br>
+        <span class="err">404:</span> <code class="inline">{ error: "Order record not found" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/webhooks/monnify</code></td>
+        <td>Called <em>by Monnify</em>, not by the app. Verified with an HMAC-SHA512 signature (<code class="inline">monnify-signature</code> header) and a production IP whitelist. On a successful payment event it marks the order <code class="inline">payment.status: "paid"</code>, moves <code class="inline">status</code> to "processing", appends status history, saves the card token for repeat purchases, and emails the order confirmation.<br>
+        <span class="ok">200:</span> <code class="inline">{ message: "Processed Successfully" | "Event ignored" | "Already processed" }</code><br>
+        <span class="err">401:</span> <code class="inline">{ error: "Invalid signature" }</code> · <span class="err">403:</span> <code class="inline">{ error: "Unauthorized" }</code> (IP) · <span class="err">404:</span> <code class="inline">{ error: "Order not found" }</code></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>5.7 Admin — <code class="inline">/api/admin/*</code> <span style="font-size:13px;color:var(--muted)">(⚠ see security note — these do not authenticate)</span></h3>
+    <table>
+      <tr><th style="width:34%">Endpoint</th><th>Request → Responses</th></tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-post">POST</span> <code class="inline">/api/admin/items</code></td>
+        <td>GET query: <code class="inline">q, category, brand, minPrice, maxPrice, sort, page, limit</code> → <code class="inline">{ items: […], pagination }</code>. POST body: item fields (title, category, price required; SKU auto-generated) → <span class="ok">201</span> created item.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-patch">PATCH</span> / <span class="method m-del">DELETE</span> <code class="inline">/api/admin/items/[id]</code></td>
+        <td>GET → item with populated category. PATCH body: any item fields (validates price &gt; 0, stock ≥ 0) → updated item. DELETE → <code class="inline">{ message: "Product and associated images deleted successfully" }</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-post">POST</span><code class="inline">/api/admin/items/bulk</code></td>
+        <td><strong>multipart/form-data:</strong> <code class="inline">file</code> (.xlsx/.xls/.csv ≤ 10 MB), <code class="inline">hasHeaders</code>. Required columns: <code class="inline">title, price, stockquantity, category</code>. Auto-creates categories, unique slugs and SKUs; skips duplicate titles.<br>
+        <span class="ok">201:</span> <code class="inline">{ success: true, message: "Processed N rows", summary: { total, created, failed, successRate }, errors: ["Row n: …"], itemCount }</code><br>
+        <span class="err">400:</span> <code class="inline">{ error: "Missing required columns: …", requiredColumns, foundColumns }</code> and similar file-validation errors</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-post">POST</span> <code class="inline">/api/admin/categories</code></td>
+        <td>GET <code class="inline">?tree=true</code> → nested tree with <code class="inline">children[]</code>, otherwise a flat array. POST → <span class="ok">201</span> created category. <span class="err">400:</span> <code class="inline">{ error: "Slug or Name already exists" }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-put">PUT</span> / <span class="method m-del">DELETE</span> <code class="inline">/api/admin/categories/[id]</code></td>
+        <td>GET → category with populated parent. PUT body: any fields → updated category. DELETE → <code class="inline">{ message: "Category and associated image deleted successfully" }</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-post">POST</span> <code class="inline">/api/admin/orders</code></td>
+        <td>GET query: <code class="inline">page, limit, status, startDate, endDate, search</code> → <code class="inline">{ orders: […], pagination: { total, page, pages } }</code> (buyer name/email populated). POST creates an order on behalf of a user → <span class="ok">201</span> <code class="inline">{ message, order: { _id, orderNumber, transactionRef, total, status, payment } }</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-patch">PATCH</span> <code class="inline">/api/admin/orders/[orderNumber]</code></td>
+        <td>GET → full order (buyer + items populated). PATCH body: <code class="inline">{ status?, note?, trackingNumber?, carrier? }</code> → <code class="inline">{ message: "Order updated successfully", order }</code>; every change is appended to <code class="inline">statusHistory</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> <code class="inline">/api/admin/payments</code></td>
+        <td>Query: <code class="inline">page, limit, status, search</code> → <code class="inline">{ payments: […], totalRevenue, pagination }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> <code class="inline">/api/admin/payments/[transactionId]</code></td>
+        <td><span class="ok">200:</span> <code class="inline">{ orderNumber, transactionRef, payment, status, statusHistory, customer, amount, date }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-patch">PATCH</span> <code class="inline">/api/admin/users</code></td>
+        <td>GET query: <code class="inline">page, limit, role, isActive, search</code> → <code class="inline">{ users: […], pagination }</code>. PATCH body: <code class="inline">{ userIds: […], action: "toggleStatus" | "changeRole", value }</code> → <code class="inline">{ message: "Bulk update successful. N users updated." }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-patch">PATCH</span> / <span class="method m-del">DELETE</span> <code class="inline">/api/admin/users/[id]</code></td>
+        <td>GET → full user (no password). PATCH body: any user fields except password → <code class="inline">{ message: "User updated successfully", user }</code>. DELETE → <code class="inline">{ message: "User account deleted successfully" }</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-post">POST</span> <code class="inline">/api/admin/tickets</code></td>
+        <td>GET query: <code class="inline">page, limit, status, priority, type, search</code> → <code class="inline">{ tickets: […], pagination }</code>. POST → <span class="ok">201</span> created ticket.</td>
+      </tr>
+      <tr>
+        <td><span class="method m-get">GET</span> / <span class="method m-patch">PATCH</span> <code class="inline">/api/admin/tickets/[id]</code></td>
+        <td>GET → ticket with user, order, assignee and message senders populated. PATCH body: <code class="inline">{ message?, status?, priority?, assignedTo?, adminId? }</code> → <code class="inline">{ message: "Ticket updated", ticket }</code>.</td>
+      </tr>
+    </table>
+  </div>
+
+  <h2 id="s6"><span class="num">6.</span>Flow: browsing &amp; search</h2>
+  <div class="card">
+    <div class="step"><div class="n">1</div><div class="b">Visitor opens the homepage. Sections fetch <code class="inline">GET /api/categories</code> and several <code class="inline">GET /api/items?…</code> queries (featured, latest, per-category) in parallel and render the grid.</div></div>
+    <div class="step"><div class="n">2</div><div class="b">Navbar search: each keystroke debounces a <code class="inline">GET /api/items?q=&lt;text&gt;</code>; results open in a search modal. Clicking a result navigates to <code class="inline">/products/[slug]</code>.</div></div>
+    <div class="step"><div class="n">3</div><div class="b"><code class="inline">/products</code> applies filters client-side and re-queries the items endpoint with the chosen <code class="inline">category / brand / minPrice / maxPrice / sort / page</code> combination. The response's <code class="inline">pagination</code> block drives the pager.</div></div>
+    <div class="step"><div class="n">4</div><div class="b">Category and brand pages work the same way with a single filter pre-applied.</div></div>
+    <div class="step"><div class="n">5</div><div class="b">Product detail page fetches one item by slug; the variant selector (color/size etc.) switches the displayed price, stock, and images based on the chosen <code class="inline">variants[]</code> entry.</div></div>
+  </div>
+
+  <h2 id="s7"><span class="num">7.</span>Flow: cart</h2>
+  <div class="card">
+    <div class="step"><div class="n">1</div><div class="b"><strong>Add to cart:</strong> the product page calls <code class="inline">PATCH /api/cart</code> with <code class="inline">{ productId, variantId?, quantity }</code>. The server upserts a line item, snapshotting <code class="inline">priceAtAdd / nameAtAdd / imageAtAdd / skuAtAdd</code>, and validates the quantity against current stock. Guest carts are keyed by a <code class="inline">session-id</code> cookie.</div></div>
+    <div class="step"><div class="n">2</div><div class="b">On success the page dispatches a <code class="inline">cart-updated</code> browser event; the Navbar listens, refetches <code class="inline">GET /api/cart</code>, and updates the badge count and the slide-over CartDrawer.</div></div>
+    <div class="step"><div class="n">3</div><div class="b">A Zustand store with localStorage persistence mirrors the cart client-side so the drawer and totals feel instant; the server cart remains the source of truth for checkout.</div></div>
+    <div class="step"><div class="n">4</div><div class="b"><strong>Change quantity / remove:</strong> same PATCH endpoint; <code class="inline">quantity: 0</code> removes the line. Stock errors surface as toasts ("Insufficient stock. Only N available").</div></div>
+    <div class="step"><div class="n">5</div><div class="b"><strong>Clear cart:</strong> DELETE <code class="inline">/api/cart</code>.</div></div>
+    <div class="step"><div class="n">6</div><div class="b">When a guest signs in, the session cookie identifies them and the cart becomes user-owned; guest carts auto-expire after 30 days via a database TTL rule.</div></div>
+  </div>
+
+  <h2 id="s8"><span class="num">8.</span>Flow: checkout &amp; payment (the money path)</h2>
+  <div class="card">
+    <div class="step"><div class="n">1</div><div class="b">Checkout page loads the cart (<code class="inline">GET /api/cart</code>) and saved addresses (<code class="inline">GET /api/user/addresses</code>). The customer picks a saved address or enters a new one (optionally saved via <code class="inline">POST /api/user/addresses</code>).</div></div>
+    <div class="step"><div class="n">2</div><div class="b">The page calls <code class="inline">POST /api/payments/monnify/init</code> with the amount, customer details, and accepted methods (CARD, BANK_TRANSFER, USSD, DIRECT_DEBIT). The server creates a <strong>pending Order</strong> (order number + internal <code class="inline">transactionRef</code>) and asks Monnify for a hosted checkout.</div></div>
+    <div class="step"><div class="n">3</div><div class="b">Response: <code class="inline">{ success: true, checkoutUrl }</code>. The browser is redirected to Monnify's page, where the customer pays.</div></div>
+    <div class="step"><div class="n">4</div><div class="b">Monnify calls back <code class="inline">POST /api/webhooks/monnify</code>. The server verifies the HMAC-SHA512 signature, finds the order by <code class="inline">transactionRef</code>, and — only here — marks <code class="inline">payment.status: "paid"</code>, sets order status "processing", appends status history, saves the card token, and sends the order-confirmation email via Resend. Duplicate events are deduped.</div></div>
+    <div class="step"><div class="n">5</div><div class="b">The customer lands on <code class="inline">/checkout/success?ref=&lt;transactionRef&gt;</code>, which polls <code class="inline">GET /api/payments/[ref]</code> and shows paid / failed / pending accordingly.</div></div>
+    <div class="step"><div class="n">6</div><div class="b">The order now appears in <code class="inline">/dashboard/orders</code> and in the admin's queue. A legacy manual path also exists: <code class="inline">/paymentDetails/[slug]</code> shows bank-transfer instructions with a WhatsApp proof link.</div></div>
+    <div class="note" style="margin-top:16px"><strong>Key rule:</strong> the webhook is the single source of truth for "paid". A redirect back to the success page never marks anything paid by itself.</div>
+  </div>
+
+  <h2 id="s9"><span class="num">9.</span>Flow: order fulfilment (admin)</h2>
+  <div class="card">
+    <div class="step"><div class="n">1</div><div class="b">Admin opens <code class="inline">/admin/orders</code>: <code class="inline">GET /api/admin/orders</code> returns a filtered, paginated table (status, date range, search by order number or transaction reference).</div></div>
+    <div class="step"><div class="n">2</div><div class="b">Selecting an order loads <code class="inline">GET /api/admin/orders/[orderNumber]</code> — full buyer contact, line items with product images, payment state, and the full <code class="inline">statusHistory</code> timeline.</div></div>
+    <div class="step"><div class="n">3</div><div class="b">The admin moves the order through the pipeline with <code class="inline">PATCH /api/admin/orders/[orderNumber]</code>: <code class="inline">{ status, note, trackingNumber?, carrier? }</code>. Every change appends to status history with a timestamp.</div></div>
+    <div class="step"><div class="n">4</div><div class="b">Status machine: <code class="inline">pending → processing → confirmed → shipped → delivered</code>, with exits to <code class="inline">cancelled</code>, <code class="inline">returned</code>, <code class="inline">refunded</code>, or <code class="inline">payment_failed</code>.</div></div>
+    <div class="step"><div class="n">5</div><div class="b"><code class="inline">/admin/payments</code> gives the money view: <code class="inline">GET /api/admin/payments</code> returns transactions plus <code class="inline">totalRevenue</code>; the detail endpoint returns payment state and history per transaction reference.</div></div>
+  </div>
+
+  <h2 id="s10"><span class="num">10.</span>Flow: admin catalog management ("what admins create")</h2>
+  <p class="lead">The admin's creation surface is the product catalog — the closest equivalent to "creating rooms and menu items" in this system.</p>
+  <div class="card">
+    <h3>Creating a category</h3>
+    <div class="step"><div class="n">1</div><div class="b">Admin opens <code class="inline">/admin/categories</code> and submits the form (name, optional parent, image, description, sort order).</div></div>
+    <div class="step"><div class="n">2</div><div class="b"><code class="inline">POST /api/admin/categories</code> — the server auto-generates a unique slug from the name if none was given and rejects self/circular parenting.</div></div>
+    <div class="step"><div class="n">3</div><div class="b">The category appears in the storefront category grid and becomes selectable on products.</div></div>
+    <h3>Creating a product</h3>
+    <div class="step"><div class="n">1</div><div class="b">Admin opens <code class="inline">/admin/products</code> → "Create product" modal: title, category, price, stock, images, description, features, tags, optional discount and variants.</div></div>
+    <div class="step"><div class="n">2</div><div class="b"><code class="inline">POST /api/admin/items</code> — server generates a SKU when omitted, defaults images to a placeholder, validates price &gt; 0, and returns the created item.</div></div>
+    <div class="step"><div class="n">3</div><div class="b">Editing uses <code class="inline">PATCH /api/admin/items/[id]</code>; deleting also cleans up the product's Cloudinary images.</div></div>
+    <h3>Bulk import</h3>
+    <div class="step"><div class="n">1</div><div class="b">Admin uploads an Excel/CSV sheet at <code class="inline">/admin/products/bulk</code> → <code class="inline">POST /api/admin/items/bulk</code>.</div></div>
+    <div class="step"><div class="n">2</div><div class="b">Server validates file type/size/columns, auto-creates missing categories, generates unique slugs and SKUs, skips duplicate titles, and returns a per-row success/failure report (<code class="inline">summary</code> + <code class="inline">errors</code>).</div></div>
+    <h3>Admin accounts</h3>
+    <div class="step"><div class="n">1</div><div class="b">A new admin is registered at <code class="inline">/auth/admin/register</code> → <code class="inline">POST /api/admin/register</code> with a shared secret key; the account is a User with <code class="inline">role: "admin"</code>.</div></div>
+    <div class="step"><div class="n">2</div><div class="b">They sign in at <code class="inline">/auth/admin/login</code> with the same credentials provider; the role travels in the session token and routes them to <code class="inline">/admin</code>.</div></div>
+  </div>
+
+  <h2 id="s11"><span class="num">11.</span>Flow: customer account &amp; dashboard</h2>
+  <div class="card">
+    <div class="step"><div class="n">1</div><div class="b"><strong>Sign up:</strong> register → verification email (Resend, 24h token) → verify at <code class="inline">/auth/verify-email?token=</code> → sign in. Google sign-up skips email verification.</div></div>
+    <div class="step"><div class="n">2</div><div class="b"><strong>Profile:</strong> <code class="inline">/dashboard/profile</code> — edit name/phone/avatar, manage addresses (add / edit / delete / set default) and view saved cards (tokenized only).</div></div>
+    <div class="step"><div class="n">3</div><div class="b"><strong>Wishlist:</strong> toggle products; the wishlist lives on the user record and is shown at <code class="inline">/dashboard/wishlist</code>.</div></div>
+    <div class="step"><div class="n">4</div><div class="b"><strong>Orders:</strong> <code class="inline">/dashboard/orders</code> lists the user's orders with status filters; a detail view fetches a single order by number (ownership-enforced).</div></div>
+    <div class="step"><div class="n">5</div><div class="b"><strong>Account deletion:</strong> available via the authenticated delete-account endpoint.</div></div>
+  </div>
+
+  <h2 id="s12"><span class="num">12.</span>Flow: support tickets</h2>
+  <div class="card">
+    <div class="step"><div class="n">1</div><div class="b">Customer opens a ticket at <code class="inline">/dashboard/ticket</code>: subject, message, type (order / product / delivery / refund / return / general), optional links to an order or product. Server generates a ticket number like <code class="inline">TKT-26-0007</code>.</div></div>
+    <div class="step"><div class="n">2</div><div class="b">Admin sees it in <code class="inline">/admin/tickets</code> (filterable by status, priority, type, searchable). The detail panel shows the full thread.</div></div>
+    <div class="step"><div class="n">3</div><div class="b">Admin replies / assigns / changes priority / moves status via <code class="inline">PATCH /api/admin/tickets/[id]</code>. Customer replies through <code class="inline">POST /api/user/tickets/[id]/messages</code> — blocked once the ticket is closed.</div></div>
+    <div class="step"><div class="n">4</div><div class="b">Lifecycle: <code class="inline">open → in-progress → waiting-customer → resolved → closed</code>.</div></div>
+  </div>
+
+  <h2 id="s13"><span class="num">13.</span>Flow: emails (Resend)</h2>
+  <div class="card">
+    <ul class="clean">
+      <li><strong>Verification email</strong> — sent on registration; link valid 24 hours.</li>
+      <li><strong>Order confirmation</strong> — sent by the Monnify webhook when payment succeeds; itemized receipt with the shipping address and a link to the customer's orders.</li>
+      <li><strong>Password reset</strong> — sent on forgot-password; link valid 1 hour.</li>
+    </ul>
+  </div>
+
+  <h2 id="s14"><span class="num">14.</span>Known security gaps (read this before extending the system)</h2>
+  <div class="note red">
+    <ul class="clean">
+      <li><strong>All 15 <code class="inline">/api/admin/*</code> routes perform no authentication or role check.</strong> Anyone can list, edit, and delete users, orders, payments, products, and tickets.</li>
+      <li><strong>Public writes:</strong> <code class="inline">POST /api/categories</code> and <code class="inline">POST /api/admin/items/bulk</code> are open to anonymous callers.</li>
+      <li><strong>Payments:</strong> <code class="inline">POST /api/payments</code> and <code class="inline">POST /api/payments/monnify/init</code> accept arbitrary amounts/order IDs without verifying a session; <code class="inline">GET /api/payments/[transactionId]</code> leaks order status/total to anyone with the reference.</li>
+      <li><strong>JWT fallback:</strong> the bearer-token helper falls back to a hardcoded secret when <code class="inline">JWT_SECRET</code> is unset, making tokens forgeable in that state.</li>
+      <li>Any migration work (including the inventory-API plan in <code class="inline">requirements.html</code>) should fix these rather than carry them forward.</li>
+    </ul>
+  </div>
+
+  <footer>JOVIT System Documentation · Flow v1 · Generated December 2026 · Companion file: schema.html, requirements.html</footer>
+</div>
+</body>
+</html>
