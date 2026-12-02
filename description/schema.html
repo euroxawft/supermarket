@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JOVIT System — Database Schema Documentation</title>
+<style>
+  :root {
+    --ink: #1a2332; --muted: #5b6b7f; --line: #e3e8ef; --bg: #f7f9fb;
+    --green: #0e7a5f; --green-soft: #e6f4ef; --orange: #c2570e; --orange-soft: #fdf0e6;
+    --red: #b42318; --red-soft: #fdeceb; --blue: #175cd3; --blue-soft: #eaf1fd;
+    --card: #ffffff; --code-bg: #0f1720; --code-ink: #d7e2ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 96px; }
+  header.hero { background: linear-gradient(135deg, #0e3b30 0%, #0e7a5f 100%); color: #fff; padding: 48px 24px; }
+  header.hero .wrap { padding: 0 24px; }
+  header.hero h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  header.hero p { margin-top: 8px; color: #cfe8df; max-width: 720px; }
+  .badge-row { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 14px; font-size: 13px; }
+  h2 { font-size: 24px; margin: 48px 0 6px; letter-spacing: -0.01em; }
+  h2 .anchor { color: var(--green); font-size: 15px; vertical-align: middle; margin-left: 8px; font-weight: 600; }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  p.lead { color: var(--muted); margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin-top: 16px; }
+  .note { border-left: 4px solid var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 14px 18px; margin: 16px 0; font-size: 14.5px; }
+  .note.green { border-left-color: var(--green); background: var(--green-soft); }
+  .note.red { border-left-color: var(--red); background: var(--red-soft); }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th { text-align: left; background: #eef2f6; color: var(--ink); font-weight: 600; padding: 10px 12px; border: 1px solid var(--line); }
+  td { padding: 9px 12px; border: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #fbfcfd; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code.inline { background: #eef2f6; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 13px; color: #24435a; }
+  pre { background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 18px; overflow-x: auto; font-size: 13px; line-height: 1.55; margin-top: 12px; }
+  .field-type { color: var(--blue); font-weight: 600; white-space: nowrap; }
+  .req { color: var(--red); font-weight: 600; font-size: 12px; }
+  .opt { color: var(--muted); font-size: 12px; }
+  .enum { background: var(--blue-soft); color: var(--blue); border-radius: 6px; padding: 2px 8px; font-size: 12.5px; font-family: ui-monospace, Menlo, monospace; }
+  ul.clean { margin: 8px 0 0 20px; }
+  ul.clean li { margin-bottom: 6px; }
+  .model-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+  .model-nav a { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; text-decoration: none; color: var(--ink); transition: all .15s; }
+  .model-nav a:hover { border-color: var(--green); box-shadow: 0 4px 14px rgba(14,122,95,.12); transform: translateY(-2px); }
+  .model-nav a strong { display: block; color: var(--green); }
+  .model-nav a span { font-size: 13px; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 64px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>JOVIT System — Database Schema Documentation</h1>
+    <p>Complete reference for every data model stored in the system. Hand this to any engineer who needs to understand what data exists, how it is shaped, and how the pieces relate to each other.</p>
+    <div class="badge-row">
+      <span class="chip">Database: MongoDB (Mongoose)</span>
+      <span class="chip">6 collections</span>
+      <span class="chip">Currency: NGN (₦)</span>
+      <span class="chip">Region: Nigeria</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <h2>1. How the database layer works</h2>
+  <p class="lead">The application uses <strong>MongoDB</strong> through the <strong>Mongoose</strong> library. Every model file lives in <code class="inline">app/models/</code> and the connection helper in <code class="inline">app/lib/db.ts</code>.</p>
+  <div class="card">
+    <ul class="clean">
+      <li><strong>Connection:</strong> a single shared connection is created from the <code class="inline">MONGODB_URI</code> environment variable and cached on the server so repeated requests reuse it.</li>
+      <li><strong>Models:</strong> each model is registered once and reused (<code class="inline">mongoose.models.X || mongoose.model(...)</code>).</li>
+      <li><strong>Timestamps:</strong> every collection automatically stores <code class="inline">createdAt</code> and <code class="inline">updatedAt</code>.</li>
+      <li><strong>IDs:</strong> every record gets a unique <code class="inline">_id</code> (a 24-character hex string, e.g. <code class="inline">665f1c9a4b2e7a0012ab3cd4</code>).</li>
+      <li><strong>Passwords:</strong> hashed with bcrypt (10 salt rounds) before saving, and excluded from query results by default.</li>
+    </ul>
+  </div>
+
+  <h2>2. Model index</h2>
+  <div class="model-nav">
+    <a href="#user"><strong>User</strong><span>Shoppers and admins, addresses, wishlist, saved cards</span></a>
+    <a href="#item"><strong>Item (Product)</strong><span>Products with variants, discounts, stock, SEO</span></a>
+    <a href="#category"><strong>Category</strong><span>Nested product categories (parent/child tree)</span></a>
+    <a href="#cart"><strong>Cart</strong><span>Shopping cart for signed-in users and guests</span></a>
+    <a href="#order"><strong>Order</strong><span>Purchases, payment state, fulfilment status</span></a>
+    <a href="#ticket"><strong>Ticket</strong><span>Customer support conversations</span></a>
+  </div>
+
+  <div class="note">Before reading further, note what this system is: an <strong>e-commerce store for beauty/retail products</strong> with multi-branch storefront info, online payments (Monnify), and customer support tickets. There are <strong>no reservations, rooms, dishes, drinks, menus, or kitchen features</strong> in the data model.</div>
+
+  <!-- ============ USER ============ -->
+  <h2 id="user">3. User <span class="anchor">collection: users</span></h2>
+  <p class="lead">One collection for both customers (<code class="inline">role: "user"</code>) and administrators (<code class="inline">role: "admin"</code>). Stores profile, sign-in credentials, delivery addresses, wishlist, and saved payment cards.</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th style="width:12%">Required</th><th>Notes</th></tr>
+      <tr><td><code class="inline">firstName</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Trimmed.</td></tr>
+      <tr><td><code class="inline">lastName</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>—</td></tr>
+      <tr><td><code class="inline">email</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Unique, lowercased, trimmed. Used as login identifier.</td></tr>
+      <tr><td><code class="inline">password</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Bcrypt hash. Hidden from all query results by default.</td></tr>
+      <tr><td><code class="inline">phone</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>—</td></tr>
+      <tr><td><code class="inline">emailVerified</code></td><td class="field-type">Boolean</td><td>default <code class="inline">false</code></td><td>Flips to true after the verification link is used.</td></tr>
+      <tr><td><code class="inline">emailVerificationToken</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Random hex token emailed to the user (expires in 24h).</td></tr>
+      <tr><td><code class="inline">emailVerificationExpires</code></td><td class="field-type">Date</td><td><span class="opt">optional</span></td><td>Token expiry.</td></tr>
+      <tr><td><code class="inline">isPhoneVerified</code></td><td class="field-type">Boolean</td><td>default <code class="inline">false</code></td><td>Reserved for future phone verification.</td></tr>
+      <tr><td><code class="inline">avatar</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Image URL (Cloudinary).</td></tr>
+      <tr><td><code class="inline">role</code></td><td><span class="enum">"user" | "admin"</span></td><td>default <code class="inline">"user"</code></td><td>Admins are just users with this flag.</td></tr>
+      <tr><td><code class="inline">addresses</code></td><td class="field-type">Array&lt;Address&gt;</td><td><span class="opt">embedded</span></td><td>See Address sub-document below.</td></tr>
+      <tr><td><code class="inline">wishlist</code></td><td class="field-type">Array&lt;WishlistItem&gt;</td><td><span class="opt">embedded</span></td><td>See below.</td></tr>
+      <tr><td><code class="inline">paymentMethods</code></td><td class="field-type">Array&lt;PaymentMethod&gt;</td><td><span class="opt">embedded</span></td><td>Tokenized cards, see below.</td></tr>
+      <tr><td><code class="inline">lastLogin</code></td><td class="field-type">Date</td><td><span class="opt">optional</span></td><td>Updated on each sign-in.</td></tr>
+      <tr><td><code class="inline">loginCount</code></td><td class="field-type">Number</td><td>default <code class="inline">0</code></td><td>Incremented on each sign-in.</td></tr>
+      <tr><td><code class="inline">isActive</code></td><td class="field-type">Boolean</td><td>default <code class="inline">true</code></td><td>Deactivated users cannot log in (403 "Account deactivated").</td></tr>
+    </table>
+
+    <h3>Address sub-document (<code class="inline">addresses[]</code>)</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">isDefault</code></td><td class="field-type">Boolean</td><td>default <code class="inline">false</code>. Only one address may be default; the API enforces this.</td></tr>
+      <tr><td><code class="inline">fullName</code></td><td class="field-type">String</td><td><span class="req">required</span></td></tr>
+      <tr><td><code class="inline">phone</code></td><td class="field-type">String</td><td><span class="req">required</span></td></tr>
+      <tr><td><code class="inline">addressLine1</code></td><td class="field-type">String</td><td><span class="req">required</span></td></tr>
+      <tr><td><code class="inline">addressLine2</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td></tr>
+      <tr><td><code class="inline">city</code></td><td class="field-type">String</td><td><span class="req">required</span></td></tr>
+      <tr><td><code class="inline">state</code></td><td class="field-type">String</td><td><span class="req">required</span></td></tr>
+      <tr><td><code class="inline">postalCode</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td></tr>
+      <tr><td><code class="inline">country</code></td><td class="field-type">String</td><td>default <code class="inline">"Nigeria"</code></td></tr>
+      <tr><td><code class="inline">type</code></td><td><span class="enum">"home" | "work" | "other"</span></td><td>default <code class="inline">"home"</code></td></tr>
+    </table>
+
+    <h3>Wishlist item (<code class="inline">wishlist[]</code>)</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">item</code></td><td class="field-type">ObjectId → Item</td><td><span class="req">required</span>. Adding twice is a no-op.</td></tr>
+      <tr><td><code class="inline">addedAt</code></td><td class="field-type">Date</td><td>default: now.</td></tr>
+    </table>
+
+    <h3>Payment method (<code class="inline">paymentMethods[]</code>) — tokenized cards</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">cardToken</code></td><td class="field-type">String</td><td><span class="req">required</span>. Monnify token, e.g. <code class="inline">MNFY_6A9DAD...</code>. No raw card numbers are stored.</td></tr>
+      <tr><td><code class="inline">lastFour</code></td><td class="field-type">String</td><td><span class="req">required</span>. Display only, e.g. "4242".</td></tr>
+      <tr><td><code class="inline">cardType</code></td><td class="field-type">String</td><td>Visa, Mastercard, etc.</td></tr>
+      <tr><td><code class="inline">expMonth</code> / <code class="inline">expYear</code></td><td class="field-type">String</td><td>Card expiry.</td></tr>
+      <tr><td><code class="inline">isDefault</code></td><td class="field-type">Boolean</td><td>default <code class="inline">false</code>.</td></tr>
+    </table>
+
+    <h3>Behavior &amp; indexes</h3>
+    <ul class="clean">
+      <li>Password is bcrypt-hashed automatically on create and on any password change.</li>
+      <li>Method <code class="inline">comparePassword(candidate)</code> verifies a plain password against the hash.</li>
+      <li>Unique index on <code class="inline">email</code>; indexes on <code class="inline">role</code> and <code class="inline">isActive</code>.</li>
+    </ul>
+  </div>
+
+  <!-- ============ ITEM ============ -->
+  <h2 id="item">4. Item (Product) <span class="anchor">collection: items</span></h2>
+  <p class="lead">The product catalog entry. Supports variants (e.g. size/color), scheduled discounts, per-variant stock, full-text search, and SEO fields.</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th style="width:12%">Required</th><th>Notes</th></tr>
+      <tr><td><code class="inline">title</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Product name.</td></tr>
+      <tr><td><code class="inline">slug</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Unique, URL-friendly identifier used in pages like <code class="inline">/products/[slug]</code>.</td></tr>
+      <tr><td><code class="inline">brand</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Free-text brand name (e.g. "The Ordinary").</td></tr>
+      <tr><td><code class="inline">sku</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Unique if present (sparse). Auto-generated server-side when admins omit it.</td></tr>
+      <tr><td><code class="inline">images</code></td><td class="field-type">Array&lt;String&gt;</td><td><span class="opt">optional</span></td><td>Image URLs (Cloudinary). Defaults to a placeholder.</td></tr>
+      <tr><td><code class="inline">price</code></td><td class="field-type">Number</td><td><span class="req">required</span></td><td>Base price in NGN, minimum 0.</td></tr>
+      <tr><td><code class="inline">discount</code></td><td class="field-type">Object</td><td><span class="opt">optional</span></td><td><code class="inline">{ value, type: "percentage"|"fixed", startDate?, endDate? }</code>. Date window enables flash sales.</td></tr>
+      <tr><td><code class="inline">stockQuantity</code></td><td class="field-type">Number</td><td><span class="req">required</span></td><td>Minimum 0.</td></tr>
+      <tr><td><code class="inline">lowStockThreshold</code></td><td class="field-type">Number</td><td>default <code class="inline">5</code></td><td>Stock alert level.</td></tr>
+      <tr><td><code class="inline">description</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Long description.</td></tr>
+      <tr><td><code class="inline">features</code></td><td class="field-type">Array&lt;String&gt;</td><td><span class="opt">optional</span></td><td>Bullet-point features.</td></tr>
+      <tr><td><code class="inline">tags</code></td><td class="field-type">Array&lt;String&gt;</td><td><span class="opt">optional</span></td><td>Lowercased, trimmed; used for search/filtering.</td></tr>
+      <tr><td><code class="inline">specifications</code></td><td class="field-type">Object (free-form)</td><td>default <code class="inline">{}</code></td><td>Key/value spec pairs, e.g. <code class="inline">{ "Volume": "30ml" }</code>.</td></tr>
+      <tr><td><code class="inline">warrantyMonths</code></td><td class="field-type">Number</td><td>default <code class="inline">0</code></td><td>—</td></tr>
+      <tr><td><code class="inline">averageRating</code></td><td class="field-type">Number</td><td>default <code class="inline">0</code></td><td>0–5, denormalized.</td></tr>
+      <tr><td><code class="inline">reviewCount</code></td><td class="field-type">Number</td><td>default <code class="inline">0</code></td><td>Denormalized.</td></tr>
+      <tr><td><code class="inline">availableOptions</code></td><td class="field-type">Array&lt;{ name, values[] }&gt;</td><td><span class="opt">optional</span></td><td>Variant axes, e.g. <code class="inline">{ name: "Color", values: ["Black","White"] }</code>.</td></tr>
+      <tr><td><code class="inline">variants</code></td><td class="field-type">Array&lt;Variant&gt;</td><td><span class="opt">optional</span></td><td>See below.</td></tr>
+      <tr><td><code class="inline">weight</code></td><td class="field-type">Number</td><td><span class="opt">optional</span></td><td>Grams.</td></tr>
+      <tr><td><code class="inline">dimensions</code></td><td class="field-type">Object</td><td><span class="opt">optional</span></td><td><code class="inline">{ length, width, height }</code>, each ≥ 0.</td></tr>
+      <tr><td><code class="inline">shippingClass</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>—</td></tr>
+      <tr><td><code class="inline">category</code></td><td class="field-type">ObjectId → Category</td><td><span class="req">required</span></td><td>Every product belongs to exactly one category.</td></tr>
+      <tr><td><code class="inline">createdBy</code> / <code class="inline">updatedBy</code></td><td class="field-type">ObjectId → User</td><td><span class="opt">optional</span></td><td>Admin audit trail.</td></tr>
+      <tr><td><code class="inline">isActive</code></td><td class="field-type">Boolean</td><td>default <code class="inline">true</code></td><td>Hidden from the storefront when false.</td></tr>
+      <tr><td><code class="inline">metaTitle</code> / <code class="inline">metaDescription</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>SEO.</td></tr>
+    </table>
+
+    <h3>Variant sub-document (<code class="inline">variants[]</code>)</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">options</code></td><td class="field-type">Map&lt;String,String&gt;</td><td><span class="req">required</span>. e.g. <code class="inline">{ "Color": "Black", "Storage": "256GB" }</code>.</td></tr>
+      <tr><td><code class="inline">name</code></td><td class="field-type">String</td><td>Auto-generated as <code class="inline">"Black - 256GB"</code> from the options.</td></tr>
+      <tr><td><code class="inline">sku</code></td><td class="field-type">String</td><td>Unique if present (sparse).</td></tr>
+      <tr><td><code class="inline">price</code></td><td class="field-type">Number</td><td><span class="req">required</span>, ≥ 0. Overrides base price for this variant.</td></tr>
+      <tr><td><code class="inline">discount</code></td><td class="field-type">Object</td><td>Same shape as the product-level discount.</td></tr>
+      <tr><td><code class="inline">stockQuantity</code></td><td class="field-type">Number</td><td><span class="req">required</span>, ≥ 0.</td></tr>
+      <tr><td><code class="inline">lowStockThreshold</code></td><td class="field-type">Number</td><td>default <code class="inline">5</code>.</td></tr>
+      <tr><td><code class="inline">images</code></td><td class="field-type">Array&lt;String&gt;</td><td>Variant-specific images.</td></tr>
+      <tr><td><code class="inline">specifications</code></td><td class="field-type">Object</td><td>Free-form.</td></tr>
+    </table>
+
+    <h3>Computed value: <code class="inline">discountedPrice</code></h3>
+    <p>The effective selling price. Returns <code class="inline">price</code> when there is no discount, the discount value is 0, or the current date is outside the discount window. Otherwise: percentage → <code class="inline">price × (1 − value/100)</code>; fixed → <code class="inline">price − value</code>.</p>
+
+    <h3>Indexes</h3>
+    <ul class="clean">
+      <li>Text index over <code class="inline">title</code>, <code class="inline">description</code>, <code class="inline">brand</code>, <code class="inline">tags</code> — powers keyword search.</li>
+      <li><code class="inline">price</code> ascending, <code class="inline">averageRating</code> descending, <code class="inline">createdAt</code> descending — powers sorting.</li>
+      <li>Unique: <code class="inline">slug</code>; sparse-unique: <code class="inline">sku</code>.</li>
+    </ul>
+  </div>
+
+  <!-- ============ CATEGORY ============ -->
+  <h2 id="category">5. Category <span class="anchor">collection: categories</span></h2>
+  <p class="lead">Product categories arranged in a parent/child tree (e.g. "Haircare" → "Shampoo"). A category's <code class="inline">parent</code> points at another category.</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th style="width:12%">Required</th><th>Notes</th></tr>
+      <tr><td><code class="inline">name</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Display name.</td></tr>
+      <tr><td><code class="inline">slug</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Unique, lowercased. Auto-generated from the name when omitted.</td></tr>
+      <tr><td><code class="inline">parent</code></td><td class="field-type">ObjectId → Category</td><td>default <code class="inline">null</code></td><td><code class="inline">null</code> = top-level category.</td></tr>
+      <tr><td><code class="inline">image</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Thumbnail (Cloudinary).</td></tr>
+      <tr><td><code class="inline">bannerImage</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Category page banner.</td></tr>
+      <tr><td><code class="inline">description</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>—</td></tr>
+      <tr><td><code class="inline">metaTitle</code> / <code class="inline">metaDescription</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>SEO.</td></tr>
+      <tr><td><code class="inline">isActive</code></td><td class="field-type">Boolean</td><td>default <code class="inline">true</code></td><td>—</td></tr>
+      <tr><td><code class="inline">sortOrder</code></td><td class="field-type">Number</td><td>default <code class="inline">0</code></td><td>Manual ordering within a level.</td></tr>
+    </table>
+    <h3>Behavior &amp; indexes</h3>
+    <ul class="clean">
+      <li>On save, the system walks up the parent chain and rejects cycles: "A category cannot be its own parent" / "Circular reference detected in category hierarchy."</li>
+      <li>Compound index <code class="inline">{ parent, isActive, sortOrder }</code> for fast tree rendering; unique index on <code class="inline">slug</code>.</li>
+      <li>Deleting a category also deletes its Cloudinary image; the delete is aborted if image cleanup fails.</li>
+    </ul>
+  </div>
+
+  <!-- ============ CART ============ -->
+  <h2 id="cart">6. Cart <span class="anchor">collection: carts</span></h2>
+  <p class="lead">A cart belongs either to a signed-in user (<code class="inline">user</code>) or to a guest browser (<code class="inline">sessionId</code> stored in a cookie). Exactly one of the two must be present. Line items snapshot the product data at the time it was added, so later price/name changes don't alter an existing cart.</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th style="width:12%">Required</th><th>Notes</th></tr>
+      <tr><td><code class="inline">user</code></td><td class="field-type">ObjectId → User</td><td>one of user/<wbr>sessionId</td><td>Set for signed-in shoppers.</td></tr>
+      <tr><td><code class="inline">sessionId</code></td><td class="field-type">String (UUID)</td><td>one of user/<wbr>sessionId</td><td>Guest identifier kept in a <code class="inline">session-id</code> cookie.</td></tr>
+      <tr><td><code class="inline">items</code></td><td class="field-type">Array&lt;CartItem&gt;</td><td><span class="req">required</span></td><td>See below.</td></tr>
+      <tr><td><code class="inline">expiresAt</code></td><td class="field-type">Date</td><td>auto</td><td>Guest carts expire after 30 days; a TTL index removes them automatically.</td></tr>
+    </table>
+    <h3>Cart line item (<code class="inline">items[]</code>)</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">product</code></td><td class="field-type">ObjectId → Item</td><td><span class="req">required</span>.</td></tr>
+      <tr><td><code class="inline">variant</code></td><td class="field-type">ObjectId</td><td>The <code class="inline">_id</code> of the chosen variant inside <code class="inline">Item.variants[]</code>, when the product has variants.</td></tr>
+      <tr><td><code class="inline">quantity</code></td><td class="field-type">Number</td><td><span class="req">required</span>, minimum 1.</td></tr>
+      <tr><td><code class="inline">priceAtAdd</code></td><td class="field-type">Number</td><td><span class="req">required</span>. Unit price snapshot.</td></tr>
+      <tr><td><code class="inline">nameAtAdd</code></td><td class="field-type">String</td><td><span class="req">required</span>. Product title snapshot.</td></tr>
+      <tr><td><code class="inline">variantNameAtAdd</code></td><td class="field-type">String</td><td>e.g. "Black - 256GB".</td></tr>
+      <tr><td><code class="inline">imageAtAdd</code></td><td class="field-type">String</td><td>Main or variant image snapshot.</td></tr>
+      <tr><td><code class="inline">skuAtAdd</code></td><td class="field-type">String</td><td>For fulfilment/accounting.</td></tr>
+    </table>
+    <p style="margin-top:12px">Indexes: sparse on <code class="inline">user</code> and <code class="inline">sessionId</code>; TTL on <code class="inline">expiresAt</code>.</p>
+  </div>
+
+  <!-- ============ ORDER ============ -->
+  <h2 id="order">7. Order <span class="anchor">collection: orders</span></h2>
+  <p class="lead">A completed purchase. Created from the cart at checkout, paid through Monnify, and moved through a fulfilment status machine. Line items, again, snapshot product data at purchase time.</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th style="width:12%">Required</th><th>Notes</th></tr>
+      <tr><td><code class="inline">orderNumber</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Unique, human-readable, auto-generated: <code class="inline">ORD-26-000123</code> (2-digit year + zero-padded counter).</td></tr>
+      <tr><td><code class="inline">transactionRef</code></td><td class="field-type">String</td><td><span class="req">required</span></td><td>Unique. The internal reference sent to Monnify (<code class="inline">TXN-&lt;timestamp&gt;-&lt;random&gt;</code>). The payment webhook finds the order by this field.</td></tr>
+      <tr><td><code class="inline">userId</code></td><td class="field-type">ObjectId → User</td><td><span class="req">required</span></td><td>The buyer.</td></tr>
+      <tr><td><code class="inline">items</code></td><td class="field-type">Array&lt;OrderItem&gt;</td><td><span class="req">required</span></td><td>See below.</td></tr>
+      <tr><td><code class="inline">subtotal</code></td><td class="field-type">Number</td><td><span class="req">required</span></td><td>Sum of item subtotals.</td></tr>
+      <tr><td><code class="inline">shippingCost</code></td><td class="field-type">Number</td><td>default <code class="inline">0</code></td><td>Storefront rule: free over ₦20,000, otherwise ₦2,000. Admin-created orders: flat ₦1,500.</td></tr>
+      <tr><td><code class="inline">tax</code> / <code class="inline">discount</code></td><td class="field-type">Number</td><td>default <code class="inline">0</code></td><td>—</td></tr>
+      <tr><td><code class="inline">discountCode</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>—</td></tr>
+      <tr><td><code class="inline">total</code></td><td class="field-type">Number</td><td><span class="req">required</span></td><td>Grand total in <code class="inline">currency</code>.</td></tr>
+      <tr><td><code class="inline">currency</code></td><td class="field-type">String</td><td>default <code class="inline">"NGN"</code></td><td>—</td></tr>
+      <tr><td><code class="inline">shippingAddress</code></td><td class="field-type">Object</td><td><span class="req">required</span></td><td><code class="inline">{ fullName, phone, addressLine1, addressLine2?, city, state, postalCode, country (default "Nigeria") }</code>.</td></tr>
+      <tr><td><code class="inline">billingAddress</code></td><td class="field-type">Object</td><td><span class="opt">optional</span></td><td>Same shape.</td></tr>
+      <tr><td><code class="inline">payment</code></td><td class="field-type">Object</td><td><span class="req">required</span></td><td>See below.</td></tr>
+      <tr><td><code class="inline">status</code></td><td><span class="enum">pending · payment_failed · processing · confirmed · shipped · delivered · cancelled · returned · refunded</span></td><td>default <code class="inline">"pending"</code></td><td>Fulfilment state machine.</td></tr>
+      <tr><td><code class="inline">statusHistory</code></td><td class="field-type">Array&lt;{ status, changedAt, note }&gt;</td><td>auto</td><td>Every status change is appended with a timestamp and optional note.</td></tr>
+      <tr><td><code class="inline">trackingNumber</code> / <code class="inline">carrier</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>Set when shipped.</td></tr>
+      <tr><td><code class="inline">estimatedDeliveryDate</code> / <code class="inline">deliveredAt</code></td><td class="field-type">Date</td><td><span class="opt">optional</span></td><td>—</td></tr>
+      <tr><td><code class="inline">cancellationReason</code> / <code class="inline">refundReason</code></td><td class="field-type">String</td><td><span class="opt">optional</span></td><td>—</td></tr>
+    </table>
+
+    <h3>Order line item (<code class="inline">items[]</code>)</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:22%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">itemId</code></td><td class="field-type">ObjectId → Item</td><td><span class="req">required</span>.</td></tr>
+      <tr><td><code class="inline">name</code>, <code class="inline">slug</code>, <code class="inline">image</code>, <code class="inline">price</code></td><td class="field-type">—</td><td>Snapshots at purchase time.</td></tr>
+      <tr><td><code class="inline">variant</code></td><td class="field-type">Map&lt;String,String&gt;</td><td>Chosen variant options.</td></tr>
+      <tr><td><code class="inline">quantity</code></td><td class="field-type">Number</td><td><span class="req">required</span>, ≥ 1.</td></tr>
+      <tr><td><code class="inline">subtotal</code></td><td class="field-type">Number</td><td><span class="req">required</span>. price × quantity (validated server-side).</td></tr>
+    </table>
+
+    <h3>Payment sub-document (<code class="inline">payment</code>)</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:30%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">method</code></td><td><span class="enum">card · bank_transfer · wallet · cod · paystack · flutterwave · monnify</span></td><td><span class="req">required</span>.</td></tr>
+      <tr><td><code class="inline">status</code></td><td><span class="enum">pending · paid · failed · refunded</span></td><td>default <code class="inline">"pending"</code>. Flips to "paid" only via the Monnify webhook.</td></tr>
+      <tr><td><code class="inline">transactionId</code></td><td class="field-type">String</td><td>Monnify's own reference (<code class="inline">MNFY|...</code>).</td></tr>
+      <tr><td><code class="inline">paidAt</code></td><td class="field-type">Date</td><td>Set by the webhook.</td></tr>
+      <tr><td><code class="inline">amountPaid</code></td><td class="field-type">Number</td><td>Set by the webhook.</td></tr>
+    </table>
+  </div>
+
+  <!-- ============ TICKET ============ -->
+  <h2 id="ticket">8. Ticket <span class="anchor">collection: tickets</span></h2>
+  <p class="lead">A customer support conversation. A user opens a ticket about an order, product, delivery, or general issue; admins reply and move it through statuses. Messages are embedded in the ticket.</p>
+  <div class="card">
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:30%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">ticketNumber</code></td><td class="field-type">String</td><td><span class="req">required</span>, unique. Auto-generated: <code class="inline">TKT-26-0007</code>.</td></tr>
+      <tr><td><code class="inline">userId</code></td><td class="field-type">ObjectId → User</td><td><span class="req">required</span>. The customer who opened it.</td></tr>
+      <tr><td><code class="inline">orderId</code></td><td class="field-type">ObjectId → Order</td><td><span class="opt">optional</span>. Related order.</td></tr>
+      <tr><td><code class="inline">productId</code></td><td class="field-type">ObjectId → Item</td><td><span class="opt">optional</span>. Related product.</td></tr>
+      <tr><td><code class="inline">subject</code></td><td class="field-type">String</td><td><span class="req">required</span>.</td></tr>
+      <tr><td><code class="inline">priority</code></td><td><span class="enum">low · medium · high · urgent</span></td><td>default <code class="inline">"medium"</code>.</td></tr>
+      <tr><td><code class="inline">type</code></td><td><span class="enum">order · product · delivery · refund · return · general · other</span></td><td>default <code class="inline">"general"</code>.</td></tr>
+      <tr><td><code class="inline">status</code></td><td><span class="enum">open · in-progress · waiting-customer · resolved · closed</span></td><td>default <code class="inline">"open"</code>.</td></tr>
+      <tr><td><code class="inline">messages</code></td><td class="field-type">Array&lt;Message&gt;</td><td>Thread of replies, see below.</td></tr>
+      <tr><td><code class="inline">assignedTo</code></td><td class="field-type">ObjectId → User</td><td><span class="opt">optional</span>. Admin/agent handling it.</td></tr>
+      <tr><td><code class="inline">resolvedAt</code> / <code class="inline">closedAt</code></td><td class="field-type">Date</td><td>—</td></tr>
+    </table>
+    <h3>Message sub-document (<code class="inline">messages[]</code>)</h3>
+    <table>
+      <tr><th style="width:24%">Field</th><th style="width:30%">Type</th><th>Notes</th></tr>
+      <tr><td><code class="inline">sender</code></td><td><span class="enum">user · admin · system</span></td><td><span class="req">required</span>.</td></tr>
+      <tr><td><code class="inline">senderId</code></td><td class="field-type">ObjectId → User</td><td>Who wrote it (absent for system messages).</td></tr>
+      <tr><td><code class="inline">content</code></td><td class="field-type">String</td><td><span class="req">required</span>.</td></tr>
+      <tr><td><code class="inline">attachments</code></td><td class="field-type">Array&lt;String&gt;</td><td>File URLs.</td></tr>
+      <tr><td><code class="inline">createdAt</code></td><td class="field-type">Date</td><td>auto.</td></tr>
+    </table>
+    <h3>Behavior</h3>
+    <ul class="clean">
+      <li>Closed tickets reject new replies ("Cannot reply to a closed ticket").</li>
+      <li>Indexes: <code class="inline">{ status, createdAt }</code> and <code class="inline">{ status, priority, createdAt }</code> for queue sorting.</li>
+    </ul>
+  </div>
+
+  <h2>9. Relationship map</h2>
+  <div class="card">
+<pre>
+User ──1:N──▶ Cart          (cart.user → User; guest carts use sessionId instead)
+User ──1:N──▶ Order         (order.userId → User)
+User ──1:N──▶ Ticket        (ticket.userId → User; ticket.assignedTo → admin User)
+User ──N:N──▶ Item          (user.wishlist[].item → Item)
+
+Category ──self──▶ Category (category.parent → Category; null = top level)
+Category ◀──N:1── Item      (item.category → Category, exactly one)
+
+Item ──embedded──▶ Variant[]            (own price, stock, sku, discount)
+Item ──embedded──▶ Discount             (percentage or fixed, optional date window)
+
+Cart.items[].product ──▶ Item           (+ snapshot fields: priceAtAdd, nameAtAdd, …)
+Order.items[].itemId ──▶ Item           (+ snapshot fields: name, price, image, …)
+Order.payment.transactionId ──▶ Monnify (external payment system)
+Ticket.orderId ──▶ Order  ·  Ticket.productId ──▶ Item
+</pre>
+  </div>
+
+  <h2>10. Serialized (JSON) shapes seen by the frontend</h2>
+  <p class="lead">When the API returns a record, ObjectIds become strings and dates become ISO strings. These are the TypeScript shapes the frontend uses.</p>
+  <div class="card">
+<pre>
+// Item as JSON
+{
+  "_id": "665f1c9a4b2e7a0012ab3cd4",
+  "title": "Luminous Glow Vitamin C Serum 30ml",
+  "slug": "luminous-glow-vitamin-c-serum-30ml",
+  "brand": "The Ordinary",
+  "sku": "JT-VC-001",
+  "images": ["https://res.cloudinary.com/....jpg"],
+  "price": 18500,
+  "discount": { "value": 15, "type": "percentage", "startDate": "2026-11-01T00:00:00.000Z" },
+  "stockQuantity": 42,
+  "lowStockThreshold": 5,
+  "description": "…", "features": ["…"], "tags": ["serum", "vitamin-c"],
+  "specifications": { "Volume": "30ml" },
+  "warrantyMonths": 0,
+  "averageRating": 4.6, "reviewCount": 128,
+  "availableOptions": [{ "name": "Size", "values": ["30ml", "50ml"] }],
+  "variants": [{ "options": { "Size": "50ml" }, "name": "50ml", "price": 27000, "stockQuantity": 10 }],
+  "category": "665f1a00...  (or a populated { _id, name, slug } object)",
+  "isActive": true,
+  "createdAt": "2026-06-01T10:00:00.000Z",
+  "updatedAt": "2026-11-20T09:12:00.000Z"
+}
+
+// Pagination envelope used by all list endpoints
+{ "total": 128, "page": 1, "pages": 11, "hasMore": true }
+</pre>
+  </div>
+
+  <div class="note red"><strong>Honest note for the reader:</strong> in the current code, the admin API routes (<code class="inline">/api/admin/*</code>), public category creation, and bulk product upload perform <strong>no authentication or role check</strong>. This schema document describes the data only — see the Flow document's security section for the full list of known gaps.</div>
+
+  <footer>JOVIT System Documentation · Schema v1 · Generated December 2026</footer>
+</div>
+</body>
+</html>
